@@ -38,6 +38,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { Icon } from './Icon';
 import { ProblemsPanel, extractAlternatives, type Problem } from './ProblemsPanel';
 import { ApiError } from '../lib/api';
 import { anchorFieldPath, insertKeyAt, yamlParseError, yamlToJson, type Anchor } from '../lib/yaml-anchor';
@@ -199,6 +200,7 @@ export function YamlEditor({ title, initialSource, validate, save, onCancel, bus
         </h1>
         <div style={{ flex: 1 }} />
         <button type="button" className="btn" onClick={onCancel}>
+          <Icon name="close" />
           Cancel
         </button>
         <button
@@ -208,6 +210,7 @@ export function YamlEditor({ title, initialSource, validate, save, onCancel, bus
           disabled={saveBlocked || saving || busy}
           style={saveWithWarnings ? { color: 'var(--status-warn)' } : undefined}
         >
+          <Icon name="save" />
           {saving ? 'Saving…' : saveWithWarnings ? 'Save with warnings' : 'Save'}
         </button>
       </header>

@@ -21,6 +21,8 @@
 
 import type { ReactNode } from 'react';
 
+import { Icon } from './Icon';
+
 export type ToastTone = 'info' | 'warn';
 
 export interface ToastMessage {
@@ -47,7 +49,7 @@ export function Toast({ message, onDismiss }: { message: ToastMessage; onDismiss
         {message.text}
       </span>
       <button type="button" className="btn btn-quiet" onClick={onDismiss} aria-label="Dismiss">
-        ✕
+        <Icon name="close" />
       </button>
     </div>
   );

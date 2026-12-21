@@ -9,6 +9,7 @@
 import { useState } from 'react';
 
 import { CastView, type CastSchematic } from './CastView';
+import { Icon } from './Icon';
 import { castPackagePath, type CastViewName } from '../lib/castView';
 import { ApiError, fetchCorpora } from '../lib/api';
 import { useAction, useResource } from '../lib/useResource';
@@ -106,6 +107,7 @@ export function CastPanel() {
               void run.run(selected);
             }}
           >
+            <Icon name="board" />
             {run.pending ? 'Casting…' : 'Cast board'}
           </button>
         </div>
@@ -150,10 +152,12 @@ export function CastPanel() {
                 className={view === name ? 'btn btn-primary' : 'btn'}
                 onClick={() => setView(name)}
               >
+                <Icon name={name} />
                 {name}
               </button>
             ))}
             <a className="btn" href={castPackagePath(cast.cast_id)} download={`${cast.name}-pcbway.zip`}>
+              <Icon name="download" />
               Download PCBWay zip
             </a>
           </div>

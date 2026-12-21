@@ -26,6 +26,7 @@ import { AgentVersionHistory } from '../components/AgentVersionHistory';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CopyToken } from '../components/CopyToken';
 import { DetailDrawer, DrawerSection, Field } from '../components/DetailDrawer';
+import { Icon } from '../components/Icon';
 import { EmptyState, HintBar, LoadError, PrimaryAction } from '../components/EmptyState';
 import { RunLauncherModal, type LaunchTarget } from '../components/RunLauncherModal';
 import { StatusChip } from '../components/StatusChip';
@@ -151,6 +152,7 @@ export function AgentsPage() {
                         setLaunching({ kind: 'agent', id: row.agent_id, label: row.display_name ?? row.name });
                       }}
                     >
+                      <Icon name="play" />
                       Run
                     </button>
                     <button
@@ -163,6 +165,7 @@ export function AgentsPage() {
                         navigate(`/agents/new?from=${row.agent_id}&version=${row.current_version}`);
                       }}
                     >
+                      <Icon name="clone" />
                       Clone
                     </button>
                   </div>
@@ -251,15 +254,18 @@ function AgentDrawer({
       safeActions={
         <>
           <button type="button" className="btn" onClick={onEdit}>
+            <Icon name="edit" />
             Edit
           </button>
           <button type="button" className="btn" onClick={onClone}>
+            <Icon name="clone" />
             Clone
           </button>
         </>
       }
       destructiveActions={
         <button type="button" className="btn btn-destructive" onClick={onDelete}>
+          <Icon name="trash" />
           Delete
         </button>
       }

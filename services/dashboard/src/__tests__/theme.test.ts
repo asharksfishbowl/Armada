@@ -21,7 +21,7 @@ test('light and dark token blocks stay separate', () => {
   const css = readFileSync(sourceFile('styles', 'tokens.css'), 'utf8');
   const dark = parseThemeTokens(css, 'dark');
   const light = parseThemeTokens(css, 'light');
-  assert.equal(dark.get('--surface-0'), '#050814');
+  assert.equal(dark.get('--surface-0'), '#030712');
   assert.equal(light.get('--surface-0'), '#E7F0FB');
   assert.notEqual(dark.get('--accent'), light.get('--accent'));
 });

@@ -7,32 +7,32 @@
  * --surface-3. Do not duplicate these hexes into a .ts module.
  *
  * Two themes share one token set. Dark is the default. Light is `[data-theme="light"]`.
- * The look is a cool blue console: deep navy grounds in the dark theme, ice grounds in
- * the light theme, and one cyan accent.
+ * The look is neon electric blue: deep navy grounds in the dark theme, ice grounds in
+ * the light theme, and one high-chroma cyan accent.
  */
 
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --surface-0: #050814;
-  --surface-1: #0A1224;
-  --surface-2: #0E1A33;
-  --surface-3: #152848;
-  --surface-4: #1C335C;
+  --surface-0: #030712;
+  --surface-1: #07101F;
+  --surface-2: #0B1730;
+  --surface-3: #102445;
+  --surface-4: #17315C;
 
-  --line: #1E3F6E;
-  --line-strong: #3D8BFF;
+  --line: #1A4E86;
+  --line-strong: #00C2FF;
 
-  --fg: #E6F4FF;
-  --fg-muted: #A9C4E6;
-  --fg-dim: #6280A0;
+  --fg: #E8F7FF;
+  --fg-muted: #B7D7F5;
+  --fg-dim: #5C7C9C;
 
-  --accent: #3D9EFF;
-  --accent-hover: #6BB6FF;
-  --accent-wash: rgba(61, 158, 255, 0.16);
-  --glow: rgba(61, 158, 255, 0.45);
-  --accent-fg: #041018;
+  --accent: #00B4FD;
+  --accent-hover: #5CD0FF;
+  --accent-wash: rgba(0, 180, 253, 0.18);
+  --glow: rgba(0, 194, 255, 0.55);
+  --accent-fg: #021018;
 
   --status-live: #38BDF8;
   --status-good: #34D399;
@@ -94,17 +94,17 @@
   --surface-3: #E3EEFC;
   --surface-4: #D3E4F8;
 
-  --line: #B7D0EE;
-  --line-strong: #2F6FDB;
+  --line: #9EC4F0;
+  --line-strong: #0077E6;
 
-  --fg: #061525;
-  --fg-muted: #1E3F66;
-  --fg-dim: #8AA0B8;
+  --fg: #041526;
+  --fg-muted: #163E6C;
+  --fg-dim: #7E98B4;
 
-  --accent: #0057B8;
-  --accent-hover: #00468F;
-  --accent-wash: rgba(0, 87, 184, 0.12);
-  --glow: rgba(0, 120, 220, 0.28);
+  --accent: #005CE6;
+  --accent-hover: #0047C2;
+  --accent-wash: rgba(0, 92, 230, 0.14);
+  --glow: rgba(0, 119, 230, 0.34);
   --accent-fg: #F7FBFF;
 
   --status-live: #075985;

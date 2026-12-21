@@ -47,13 +47,13 @@ export interface RouteEntry {
  * Six destinations, not seven: the health strip of Requirement 35a is CHROME on the rail,
  * not a destination (Requirement 35c).
  */
-export const NAV_DESTINATIONS: readonly { path: string; label: string }[] = [
-  { path: '/corpora', label: 'Corpora' },
-  { path: '/training', label: 'Training' },
-  { path: '/models', label: 'Models' },
-  { path: '/agents', label: 'Agents' },
-  { path: '/teams', label: 'Teams' },
-  { path: '/runs', label: 'Runs' },
+export const NAV_DESTINATIONS: readonly { path: string; label: string; icon: 'corpora' | 'training' | 'models' | 'agents' | 'teams' | 'runs' }[] = [
+  { path: '/corpora', label: 'Corpora', icon: 'corpora' },
+  { path: '/training', label: 'Training', icon: 'training' },
+  { path: '/models', label: 'Models', icon: 'models' },
+  { path: '/agents', label: 'Agents', icon: 'agents' },
+  { path: '/teams', label: 'Teams', icon: 'teams' },
+  { path: '/runs', label: 'Runs', icon: 'runs' },
 ];
 
 /**

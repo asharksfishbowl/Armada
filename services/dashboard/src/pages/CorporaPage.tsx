@@ -28,6 +28,7 @@ import { PageHeader } from '../components/AppShell';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CopyToken } from '../components/CopyToken';
 import { DetailDrawer, DrawerSection, Field } from '../components/DetailDrawer';
+import { Icon } from '../components/Icon';
 import { EmptyState, HintBar, LoadError, PrimaryAction } from '../components/EmptyState';
 import { StatusChip } from '../components/StatusChip';
 import { Toast, type ToastMessage } from '../components/Toast';
@@ -280,12 +281,14 @@ function CorpusDrawer({
       onClose={onClose}
       safeActions={
         <button type="button" className="btn" onClick={onIngest}>
+          <Icon name="ingest" />
           Ingest
         </button>
       }
       destructiveActions={
         data ? (
           <button type="button" className="btn btn-destructive" onClick={() => onDelete(data)}>
+            <Icon name="trash" />
             Delete
           </button>
         ) : null

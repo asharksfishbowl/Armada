@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { Icon } from './Icon';
 import { THEME_STORAGE_KEY, applyTheme, resolveTheme, type ThemeName } from '../lib/theme';
 
 function currentTheme(): ThemeName {
@@ -25,6 +26,7 @@ export function ThemeToggle() {
 
   return (
     <button type="button" className="btn theme-toggle" onClick={toggle} aria-pressed={theme === 'light'}>
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
       {theme === 'dark' ? 'Light theme' : 'Dark theme'}
     </button>
   );

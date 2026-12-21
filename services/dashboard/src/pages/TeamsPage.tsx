@@ -20,6 +20,7 @@ import { PageHeader } from '../components/AppShell';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CopyToken } from '../components/CopyToken';
 import { DetailDrawer, DrawerSection, Field } from '../components/DetailDrawer';
+import { Icon } from '../components/Icon';
 import { EmptyState, LoadError, PrimaryAction } from '../components/EmptyState';
 import { RunLauncherModal, type LaunchTarget } from '../components/RunLauncherModal';
 import { StatusChip } from '../components/StatusChip';
@@ -122,6 +123,7 @@ export function TeamsPage() {
                       setLaunching({ kind: 'team', id: row.team_id, label: row.display_name ?? row.name });
                     }}
                   >
+                    <Icon name="play" />
                     Run
                   </button>
                 </td>
@@ -138,11 +140,13 @@ export function TeamsPage() {
           onClose={() => setSelected(null)}
           safeActions={
             <button type="button" className="btn" onClick={() => navigate(`/teams/${selected.team_id}/edit`)}>
+              <Icon name="edit" />
               Edit
             </button>
           }
           destructiveActions={
             <button type="button" className="btn btn-destructive" onClick={() => setDeleting(selected)}>
+              <Icon name="trash" />
               Delete
             </button>
           }

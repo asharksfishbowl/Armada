@@ -28,6 +28,7 @@
  */
 
 import { CastPanel } from '../components/CastPanel';
+import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/AppShell';
 import { CopyToken } from '../components/CopyToken';
 import { EmptyState, LoadError } from '../components/EmptyState';
@@ -224,6 +225,7 @@ function WeightsCell({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
       <button type="button" className="btn btn-quiet" onClick={onMaterialize} disabled={pending} title={tag}>
+        <Icon name="download" />
         Download · ~{minDiskGb} GB
       </button>
       {failed ? (

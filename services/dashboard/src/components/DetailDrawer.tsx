@@ -21,6 +21,8 @@
 
 import { useEffect, type ReactNode } from 'react';
 
+import { Icon } from './Icon';
+
 export interface DetailDrawerProps {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -89,7 +91,7 @@ export function DetailDrawer({
           ) : null}
         </div>
         <button type="button" className="btn btn-quiet" onClick={onClose} aria-label="Close detail">
-          ✕
+          <Icon name="close" />
         </button>
       </header>
 

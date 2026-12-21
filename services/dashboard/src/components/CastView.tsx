@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
-import { weightTone, type CastViewName } from '../lib/castView';
+import { castSceneColors, weightTone, type CastTheme, type CastViewName } from '../lib/castView';
 
 export interface CastPart {
   ref: string;
@@ -59,8 +59,9 @@ export function CastView({
     const width = node.clientWidth || 640;
     const height = width < 520 ? 240 : 320;
     const scene = new THREE.Scene();
-    const ground = getComputedStyle(document.documentElement).getPropertyValue('--surface-1').trim();
-    scene.background = new THREE.Color(ground || '#0A1224');
+    const theme: CastTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    const colors = castSceneColors(theme);
+    scene.background = new THREE.Color(colors.ground);
     const camera =
       view === 'schematic'
         ? schematicCamera(width, height)
@@ -83,9 +84,9 @@ export function CastView({
     scene.add(key);
 
     if (view === 'die') {
-      drawDie(scene, weights);
+      drawDie(scene, weights, theme);
     } else {
-      drawBoard(scene, schematic, view === 'schematic');
+      drawBoard(scene, schematic, view === 'schematic', theme);
     }
 
     // Requirement 13 — if it moves, it is live. A finished cast is not live, so the
@@ -132,27 +133,27 @@ function schematicCamera(width: number, height: number): THREE.OrthographicCamer
   return camera;
 }
 
-function token(name: string, fallback: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-}
-
-function drawBoard(scene: THREE.Scene, schematic: CastSchematic, flat: boolean): void {
+function drawBoard(scene: THREE.Scene, schematic: CastSchematic, flat: boolean, theme: CastTheme): void {
+  const colors = castSceneColors(theme);
   const [boardW, boardH] = schematic.board_mm;
   const board = new THREE.Mesh(
     new THREE.BoxGeometry(boardW, flat ? 0.4 : 1.6, boardH),
-    new THREE.MeshStandardMaterial({ color: token('--surface-4', '#1C335C') }),
+    new THREE.MeshStandardMaterial({ color: colors.board }),
   );
   board.position.y = flat ? 0 : 0.8;
   scene.add(board);
 
   for (const part of schematic.parts) {
+    const chip = part.ref === 'U1';
     const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(part.w, flat ? 0.6 : 2.2, part.h),
+      new THREE.BoxGeometry(part.w, flat ? 0.6 : chip ? 2.8 : 2.2, part.h),
       new THREE.MeshStandardMaterial({
-        color: part.ref === 'U1' ? token('--accent', '#3D9EFF') : token('--fg-muted', '#A9C4E6'),
+        color: chip ? colors.chip : colors.part,
+        emissive: chip ? colors.chip : '#000000',
+        emissiveIntensity: chip ? (theme === 'light' ? 0.35 : 0.22) : 0,
       }),
     );
-    mesh.position.set(part.x - boardW / 2, flat ? 0.6 : 2.4, boardH / 2 - part.y);
+    mesh.position.set(part.x - boardW / 2, flat ? 0.6 : chip ? 2.7 : 2.4, boardH / 2 - part.y);
     scene.add(mesh);
   }
 
@@ -161,14 +162,15 @@ function drawBoard(scene: THREE.Scene, schematic: CastSchematic, flat: boolean):
       ([x, y]) => new THREE.Vector3((x ?? 0) - boardW / 2, flat ? 0.5 : 1.8, boardH / 2 - (y ?? 0)),
     );
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
-    scene.add(new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: token('--line-strong', '#3D8BFF') })));
+    scene.add(new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: colors.trace })));
   }
 }
 
-function drawDie(scene: THREE.Scene, weights: number[]): void {
+function drawDie(scene: THREE.Scene, weights: number[], theme: CastTheme): void {
+  const colors = castSceneColors(theme);
   const substrate = new THREE.Mesh(
     new THREE.BoxGeometry(36, 1.2, 36),
-    new THREE.MeshStandardMaterial({ color: token('--surface-4', '#1C335C') }),
+    new THREE.MeshStandardMaterial({ color: colors.board }),
   );
   scene.add(substrate);
   const side = Math.max(1, Math.ceil(Math.sqrt(Math.max(weights.length, 1))));
@@ -176,7 +178,7 @@ function drawDie(scene: THREE.Scene, weights: number[]): void {
   weights.slice(0, side * side).forEach((value, index) => {
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(cell * 0.82, 0.6, cell * 0.82),
-      new THREE.MeshStandardMaterial({ color: weightTone(value) }),
+      new THREE.MeshStandardMaterial({ color: weightTone(value, theme) }),
     );
     const col = index % side;
     const row = Math.floor(index / side);

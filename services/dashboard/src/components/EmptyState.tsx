@@ -19,6 +19,15 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { Icon, type IconName } from './Icon';
+
+const PRIMARY_ICONS: Record<string, IconName> = {
+  'New corpus': 'plus',
+  'New agent': 'plus',
+  'New team': 'plus',
+  'Start a run': 'play',
+};
+
 export interface PrimaryActionProps {
   label: string;
   onClick?: () => void;
@@ -43,18 +52,25 @@ export function PrimaryAction({
   reasonLinkLabel,
 }: PrimaryActionProps) {
   const disabled = disabledReason !== undefined;
+  const icon = PRIMARY_ICONS[label];
+  const content = (
+    <>
+      {icon ? <Icon name={icon} /> : null}
+      {label}
+    </>
+  );
 
   const button = disabled ? (
     <button type="button" className="btn btn-primary" disabled>
-      {label}
+      {content}
     </button>
   ) : to !== undefined ? (
     <Link className="btn btn-primary" to={to}>
-      {label}
+      {content}
     </Link>
   ) : (
     <button type="button" className="btn btn-primary" onClick={onClick}>
-      {label}
+      {content}
     </button>
   );
 
@@ -164,6 +180,7 @@ export function LoadError({ what, error, onRetry }: { what: string; error: Error
         {error.message}
       </p>
       <button type="button" className="btn" onClick={onRetry}>
+        <Icon name="refresh" />
         Retry
       </button>
     </div>

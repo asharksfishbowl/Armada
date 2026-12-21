@@ -24,6 +24,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
 import { HealthStrip } from './HealthStrip';
+import { Icon } from './Icon';
 import { ThemeToggle } from './ThemeToggle';
 import { NAV_DESTINATIONS } from '../routes';
 import { fetchBindings } from '../lib/api';
@@ -47,7 +48,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">
       <nav className="nav-rail" aria-label="Primary">
-        <div className="nav-brand text-section">Armada</div>
+        <div className="nav-brand text-section">
+          <Icon name="bolt" />
+          Armada
+        </div>
 
         <div className="nav-items" style={{ position: 'relative' }}>
           {/* The sliding indicator. One element that moves, rather than a border that
@@ -78,6 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className={({ isActive }) => (isActive ? 'nav-item nav-item-active' : 'nav-item')}
               style={{ height: `${ITEM_HEIGHT}px` }}
             >
+              <Icon name={destination.icon} />
               <span>{destination.label}</span>
               {destination.path === '/models' && missingCount > 0 ? (
                 <span

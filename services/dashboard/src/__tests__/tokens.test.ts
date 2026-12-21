@@ -177,6 +177,6 @@ test('the accent is not brass-adjacent (Requirement 3b, ruled out permanently)',
   );
 
   // Chrome is blue in both themes. It is not a status hue.
-  assert.equal(hexOf('--line-strong'), '#3D8BFF');
-  assert.equal(lightTokens.get('--line-strong'), '#2F6FDB');
+  assert.equal(hexOf('--line-strong'), '#00C2FF');
+  assert.equal(lightTokens.get('--line-strong'), '#0077E6');
 });
