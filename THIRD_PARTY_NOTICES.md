@@ -109,10 +109,11 @@ phase that needed them.
 | `react`, `react-dom` | MIT | — |
 | `react-router-dom`, `react-router` | MIT | — |
 | `yaml` | ISC | Client-side YAML CST, for mapping a validation error's field path to a line. Already a daemon dependency at the same major version. |
+| `three` | MIT | WebGL view of a cast carrier board, weight die, and schematic on the Models page. |
 | `vite` | MIT | Build tooling, not shipped in the bundle |
 | `@vitejs/plugin-react` | MIT | Build tooling |
 | `typescript` | Apache 2.0 | Build tooling |
-| `@types/react`, `@types/react-dom`, `@types/node` | MIT | Types only, erased at build |
+| `@types/react`, `@types/react-dom`, `@types/node`, `@types/three` | MIT | Types only, erased at build |
 
 All permissive. The full transitive tree was audited at the time of adding: 66 MIT, 6 ISC,
 2 Apache-2.0, 1 BSD-3-Clause, and `caniuse-lite` under CC-BY-4.0. **No GPL, AGPL, or LGPL

@@ -27,6 +27,7 @@
  * reserved. The cell reverts to `Download` with `retry · last attempt failed`.
  */
 
+import { CastPanel } from '../components/CastPanel';
 import { PageHeader } from '../components/AppShell';
 import { CopyToken } from '../components/CopyToken';
 import { EmptyState, LoadError } from '../components/EmptyState';
@@ -164,6 +165,8 @@ export function ModelsPage() {
             showing an empty adapter table, because that would assert no adapters exist — a claim
             nothing here has asked the server.
           </p>
+
+          <CastPanel />
         </>
       )}
     </>

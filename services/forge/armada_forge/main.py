@@ -35,6 +35,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from armada_forge import adapters, corpora, db, embed_api
+from armada_forge.cast import routes as cast_routes
 from armada_forge.datasets import routes as dataset_routes
 from armada_forge.eval.gate import Gate
 from armada_forge.registry import base_bindings, materialize, models as registry_models
@@ -182,6 +183,9 @@ app.include_router(dataset_routes.router)
 app.include_router(training_runs.router)
 # P11. GET /adapters and POST /adapters/{id}/promote (R30a).
 app.include_router(adapters.router)
+# Board-scale cast: train a compact model from a Corpus, harden it to int4, and emit the
+# PCBWay carrier package. The BaseModel itself is not the silicon image.
+app.include_router(cast_routes.router)
 
 
 @app.get("/health")

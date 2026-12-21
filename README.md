@@ -86,6 +86,7 @@ Prior art: the micro-kernel plugin decomposition and append-only event log come 
 | **Corpus** | Named collection of ingested sources, chunked and embedded. Carries knowledge. |
 | **BaseModel** | Entry in the curated shortlist (`config/base-models.yaml`). |
 | **Adapter** | LoRA adapter from a training run, attached to one BaseModel. Carries behavior. |
+| **Cast** | Board-scale character model trained from a Corpus, hardened to int4, and packaged for a PCBWay carrier board. The BaseModel itself is not the silicon image. |
 | **ModelBinding** | Resolved (BaseModel, Adapter-or-none) pair, registered under a unique tag. |
 | **Agent** | Declarative binding of persona + ModelBinding + tool grants + optional Corpus. |
 | **Team** | One manager agent, one or more workers, plus delegation limits. |
@@ -106,6 +107,8 @@ These hold across every spec. Changing one changes all of them.
 5. **Events are append-only and gapless per Run.**
 6. **Every Run terminates.** Four budgets plus a no-progress detector.
 7. **Zero external spend on the default path.**
+
+Casting a Corpus from the Models page writes a PCBWay zip under the forge data volume. The zip is a carrier-board order: Gerbers, drill, BOM, CPL, and the int4 weight image. PCBWay builds that board. It does not fabricate a custom ASIC, and a shortlist BaseModel does not fit the carrier ROM.
 
 ---
 

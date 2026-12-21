@@ -48,7 +48,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # the image TWICE (the original layer is immutable, so the copy adds rather than moves) and
 # put a 130 MB operation downstream of the source COPY, where every code edit re-ran it.
 RUN useradd --create-home --uid 10001 forge \
-    && mkdir -p /data/datasets /data/adapters /data/supplied /data/uploads \
+    && mkdir -p /data/datasets /data/adapters /data/supplied /data/uploads /data/casts \
               /home/forge/.cache/huggingface \
     && chown -R forge:forge /data /app /home/forge
 

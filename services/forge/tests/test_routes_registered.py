@@ -145,6 +145,18 @@ def test_supplied_listing_is_matched_before_the_dataset_id_route() -> None:
     assert paths.index("/datasets/supplied") < paths.index("/datasets/{dataset_id}")
 
 
+def test_cast_routes_are_mounted() -> None:
+    """A cast that trains but cannot be downloaded is the unwired-component failure again."""
+    registered = _registered()
+    for method, path in [
+        ("POST", "/casts"),
+        ("GET", "/casts"),
+        ("GET", "/casts/{cast_id}"),
+        ("GET", "/casts/{cast_id}/package"),
+    ]:
+        assert (method, path) in registered, f"{method} {path} is not registered on the app."
+
+
 def test_capabilities_uses_the_same_detection_the_backend_enforces() -> None:
     """R24/R24c — one detection function, not two.
 
