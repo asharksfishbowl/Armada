@@ -26,7 +26,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sourceFile } from './source-root';
 
-import { greyscale, parseHexTokens } from '../lib/color';
+import { greyscale, parseThemeTokens } from '../lib/color';
 import {
   ADAPTER_STATUS,
   BINDING_STATUS,
@@ -38,8 +38,9 @@ import {
   type StatusRendering,
 } from '../lib/status';
 
-const tokens = parseHexTokens(
+const tokens = parseThemeTokens(
   readFileSync(sourceFile('styles', 'tokens.css'), 'utf8'),
+  'dark',
 );
 
 function grey(token: string): number {

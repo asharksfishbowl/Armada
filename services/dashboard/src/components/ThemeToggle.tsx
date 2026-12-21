@@ -1,0 +1,31 @@
+import { useEffect, useState } from 'react';
+
+import { THEME_STORAGE_KEY, applyTheme, resolveTheme, type ThemeName } from '../lib/theme';
+
+function currentTheme(): ThemeName {
+  const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+  return resolveTheme(stored, window.matchMedia('(prefers-color-scheme: light)').matches);
+}
+
+export function ThemeToggle() {
+  const [theme, setTheme] = useState<ThemeName>('dark');
+
+  useEffect(() => {
+    const next = currentTheme();
+    setTheme(next);
+    applyTheme(next);
+  }, []);
+
+  const toggle = () => {
+    const next: ThemeName = theme === 'dark' ? 'light' : 'dark';
+    window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    setTheme(next);
+    applyTheme(next);
+  };
+
+  return (
+    <button type="button" className="btn theme-toggle" onClick={toggle} aria-pressed={theme === 'light'}>
+      {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+    </button>
+  );
+}

@@ -1,11 +1,11 @@
 /**
  * Three.js view of one cast: the carrier board, the weight die, or the schematic.
  *
- * Rendered on the Models page. The dashboard has no mobile layout, and this canvas keeps
- * a fixed desktop height so the shortlist table above it stays readable.
+ * Rendered on the Models page. The canvas shortens below 520px of width so the cast
+ * controls stay on screen with the shortlist table.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 import { weightTone, type CastViewName } from '../lib/castView';
@@ -40,15 +40,27 @@ export function CastView({
   weights: number[];
 }) {
   const host = useRef<HTMLDivElement | null>(null);
+  const [themeTick, setThemeTick] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setThemeTick((value) => value + 1);
+    window.addEventListener('armada-theme', bump);
+    window.addEventListener('resize', bump);
+    return () => {
+      window.removeEventListener('armada-theme', bump);
+      window.removeEventListener('resize', bump);
+    };
+  }, []);
 
   useEffect(() => {
     const node = host.current;
     if (!node) return;
 
     const width = node.clientWidth || 640;
-    const height = 320;
+    const height = width < 520 ? 240 : 320;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#17110B');
+    const ground = getComputedStyle(document.documentElement).getPropertyValue('--surface-1').trim();
+    scene.background = new THREE.Color(ground || '#0A1224');
     const camera =
       view === 'schematic'
         ? schematicCamera(width, height)
@@ -63,8 +75,10 @@ export function CastView({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     node.replaceChildren(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight('#F2E8D8', 0.7));
-    const key = new THREE.DirectionalLight('#F2E8D8', 0.8);
+    // Scene lights stay bright in both themes. --fg flips to dark ink in the light theme,
+    // and using it here renders the board and die nearly black.
+    scene.add(new THREE.AmbientLight('#E6F4FF', 0.78));
+    const key = new THREE.DirectionalLight('#F4FBFF', 0.9);
     key.position.set(40, 80, 30);
     scene.add(key);
 
@@ -105,9 +119,9 @@ export function CastView({
       renderer.dispose();
       node.replaceChildren();
     };
-  }, [view, schematic, weights]);
+  }, [view, schematic, weights, themeTick]);
 
-  return <div ref={host} style={{ width: '100%', height: 320, border: '1px solid var(--line)' }} />;
+  return <div ref={host} className="cast-canvas" />;
 }
 
 function schematicCamera(width: number, height: number): THREE.OrthographicCamera {
@@ -118,11 +132,15 @@ function schematicCamera(width: number, height: number): THREE.OrthographicCamer
   return camera;
 }
 
+function token(name: string, fallback: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
 function drawBoard(scene: THREE.Scene, schematic: CastSchematic, flat: boolean): void {
   const [boardW, boardH] = schematic.board_mm;
   const board = new THREE.Mesh(
     new THREE.BoxGeometry(boardW, flat ? 0.4 : 1.6, boardH),
-    new THREE.MeshStandardMaterial({ color: '#1F4D38' }),
+    new THREE.MeshStandardMaterial({ color: token('--surface-4', '#1C335C') }),
   );
   board.position.y = flat ? 0 : 0.8;
   scene.add(board);
@@ -130,7 +148,9 @@ function drawBoard(scene: THREE.Scene, schematic: CastSchematic, flat: boolean):
   for (const part of schematic.parts) {
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(part.w, flat ? 0.6 : 2.2, part.h),
-      new THREE.MeshStandardMaterial({ color: part.ref === 'U1' ? '#2B2016' : '#38291C' }),
+      new THREE.MeshStandardMaterial({
+        color: part.ref === 'U1' ? token('--accent', '#3D9EFF') : token('--fg-muted', '#A9C4E6'),
+      }),
     );
     mesh.position.set(part.x - boardW / 2, flat ? 0.6 : 2.4, boardH / 2 - part.y);
     scene.add(mesh);
@@ -141,14 +161,14 @@ function drawBoard(scene: THREE.Scene, schematic: CastSchematic, flat: boolean):
       ([x, y]) => new THREE.Vector3((x ?? 0) - boardW / 2, flat ? 0.5 : 1.8, boardH / 2 - (y ?? 0)),
     );
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
-    scene.add(new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: '#C4A574' })));
+    scene.add(new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: token('--line-strong', '#3D8BFF') })));
   }
 }
 
 function drawDie(scene: THREE.Scene, weights: number[]): void {
   const substrate = new THREE.Mesh(
     new THREE.BoxGeometry(36, 1.2, 36),
-    new THREE.MeshStandardMaterial({ color: '#2B2016' }),
+    new THREE.MeshStandardMaterial({ color: token('--surface-4', '#1C335C') }),
   );
   scene.add(substrate);
   const side = Math.max(1, Math.ceil(Math.sqrt(Math.max(weights.length, 1))));

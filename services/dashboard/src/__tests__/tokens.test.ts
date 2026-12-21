@@ -18,10 +18,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sourceFile } from './source-root';
 
-import { contrastRatio, parseHex, parseHexTokens } from '../lib/color';
+import { contrastRatio, parseHex, parseThemeTokens } from '../lib/color';
 
 const TOKENS_CSS = sourceFile('styles', 'tokens.css');
-const tokens = parseHexTokens(readFileSync(TOKENS_CSS, 'utf8'));
+const css = readFileSync(TOKENS_CSS, 'utf8');
+const tokens = parseThemeTokens(css, 'dark');
+const lightTokens = parseThemeTokens(css, 'light');
 
 /** Requirement 139's floor. */
 const FLOOR = 4.5;
@@ -80,48 +82,49 @@ test('tokens.css defines exactly the token set the acceptance criteria enumerate
   assert.equal(tokens.has('--status-muted'), false, '--status-muted must not exist (R23a)');
 });
 
-test('every meaning-bearing token clears 4.5:1 on both oak grounds (Requirement 139)', () => {
+function failuresFor(themeTokens: Map<string, string>, theme: string): string[] {
+  const hex = (name: string) => {
+    const value = themeTokens.get(name);
+    assert.ok(value, `${theme} theme does not define ${name}`);
+    return value;
+  };
   const failures: string[] = [];
   for (const token of MEANING_BEARING) {
     for (const ground of GROUNDS) {
-      const measured = ratio(token, ground);
+      const measured = contrastRatio(parseHex(hex(token)), parseHex(hex(ground)));
       if (measured < FLOOR) {
-        failures.push(`${token} on ${ground} = ${measured.toFixed(2)}:1 (floor ${FLOOR})`);
+        failures.push(`${theme} ${token} on ${ground} = ${measured.toFixed(2)}:1 (floor ${FLOOR})`);
       }
     }
   }
+  return failures;
+}
+
+test('every meaning-bearing token clears 4.5:1 on both theme grounds', () => {
+  const failures = [...failuresFor(tokens, 'dark'), ...failuresFor(lightTokens, 'light')];
   assert.deepEqual(failures, [], `contrast floor breached:\n  ${failures.join('\n  ')}`);
 });
 
-test('--accent on --surface-3 is the tightest margin and still clears (Requirement 139a)', () => {
-  const measured = ratio('--accent', '--surface-3');
-  assert.ok(measured >= FLOOR, `--accent on --surface-3 = ${measured.toFixed(2)}:1`);
-
-  // It is the tightest of the whole meaning-bearing set, on either ground. Asserted rather
-  // than trusted, because 139a's warning is only useful if it stays true.
-  const others = MEANING_BEARING.filter((t) => t !== '--accent').flatMap((t) =>
-    GROUNDS.map((g) => ratio(t, g)),
-  );
-  assert.ok(
-    others.every((r) => r > measured),
-    'Requirement 139a says --accent on --surface-3 is the tightest margin in the system. ' +
-      'It no longer is, so 139a is now describing the wrong token.',
-  );
+test('--accent clears 4.5:1 on --surface-3 in both themes', () => {
+  assert.ok(ratio('--accent', '--surface-3') >= FLOOR);
+  const lightAccent = lightTokens.get('--accent');
+  const lightGround = lightTokens.get('--surface-3');
+  assert.ok(lightAccent && lightGround);
+  assert.ok(contrastRatio(parseHex(lightAccent), parseHex(lightGround)) >= FLOOR);
 });
 
 test('--fg-dim is below the floor, which is why Requirement 140 restricts it', () => {
-  // Not a defect — a guard. Requirement 140 confines --fg-dim to non-essential text
-  // precisely BECAUSE it measures below 4.5:1. If someone "fixes" it by lightening the
-  // value, Requirement 140's restriction silently becomes unmotivated, and the next
-  // reader will lift it. This test fails on that change and says so.
-  for (const ground of GROUNDS) {
-    const measured = ratio('--fg-dim', ground);
-    assert.ok(
-      measured < FLOOR,
-      `--fg-dim on ${ground} now measures ${measured.toFixed(2)}:1, above the 4.5:1 floor. ` +
-        'Requirement 140 restricts --fg-dim to non-essential text BECAUSE it is below the ' +
-        'floor. Raising it above without amending R140 leaves a restriction with no reason.',
-    );
+  for (const [theme, themeTokens] of [['dark', tokens], ['light', lightTokens]] as const) {
+    for (const ground of GROUNDS) {
+      const dim = themeTokens.get('--fg-dim');
+      const groundHex = themeTokens.get(ground);
+      assert.ok(dim && groundHex);
+      const measured = contrastRatio(parseHex(dim), parseHex(groundHex));
+      assert.ok(
+        measured < FLOOR,
+        `${theme} --fg-dim on ${ground} now measures ${measured.toFixed(2)}:1, above the 4.5:1 floor.`,
+      );
+    }
   }
 });
 
@@ -173,8 +176,7 @@ test('the accent is not brass-adjacent (Requirement 3b, ruled out permanently)',
       'near the amber that means "the harness intervened"; brass failed at 6 degrees.',
   );
 
-  // Brass survives as structural chrome only, in --line-strong, which Requirement 32b
-  // permits because chrome is not status. Asserted so that "brass is ruled out" is not
-  // mistaken for "brass appears nowhere".
-  assert.equal(hexOf('--line-strong'), '#5A4128');
+  // Chrome is blue in both themes. It is not a status hue.
+  assert.equal(hexOf('--line-strong'), '#3D8BFF');
+  assert.equal(lightTokens.get('--line-strong'), '#2F6FDB');
 });

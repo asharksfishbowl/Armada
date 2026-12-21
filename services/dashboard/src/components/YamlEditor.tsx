@@ -185,6 +185,7 @@ export function YamlEditor({ title, initialSource, validate, save, onCancel, bus
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <header
+        className="page-header"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -223,7 +224,7 @@ export function YamlEditor({ title, initialSource, validate, save, onCancel, bus
         </p>
       ) : null}
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+      <div className="editor-split" style={{ display: 'flex', flex: 1, minHeight: 0 }}>
         <div className="editor-surface" style={{ flex: 1, display: 'flex', overflow: 'auto' }}>
           <div className="editor-gutter" aria-hidden>
             {lines.map((_, index) => {

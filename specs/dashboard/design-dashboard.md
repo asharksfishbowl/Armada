@@ -16,9 +16,9 @@ This spec defines the visual and interaction design language for `armada-dashboa
 - Component API design, state management, file structure, build tooling, or test strategy. Those belong to the implementation spec.
 - Any page, feature, or state beyond the Scope Boundary below.
 - Authentication, authorization, multi-user, theming, or internationalization. Armada is single-operator on a trusted network.
-- A light theme. See Requirement 1.
+- A light theme was previously out of scope. The dashboard now ships a dark theme and a light theme, both cool blue, selected from the rail and stored in the browser.
 - Defining or altering any API endpoint. Where a surface requires an endpoint the four implementable specs do not define, this spec records it under Unresolved Dependencies and does not assume it into existence.
-- Mobile or tablet layouts. The dashboard targets a desktop browser at ≥1280px viewport width.
+- The dashboard reflows below 900px: the rail becomes a top bar, and wide tables scroll inside the content column.
 
 ## Scope Boundary
 
@@ -53,7 +53,7 @@ These four are surfacings of endpoints and flows the specs already define. Nothi
 
 ### Foundation — theme and surfaces
 
-1. The dashboard ships exactly one theme, dark. No light theme, no theme toggle, no `prefers-color-scheme` branch. Rationale: a single-operator local ops console gains no user from a second theme and doubles the token surface and the visual QA matrix.
+1. The dashboard ships a dark theme and a light theme. A stored choice wins; otherwise the console follows `prefers-color-scheme`, defaulting to dark. The live token values are in `services/dashboard/src/styles/tokens.css`. The Oak hex table below is the previous palette and is no longer the shipped look. Both themes keep the contrast floor in Requirement 139.
 2. Five surface elevation levels are defined as CSS custom properties, and elevation is expressed by surface colour only. Box-shadow is never used to create elevation between page-level surfaces; it is reserved for overlays (Requirement 14).
 
 | Token | Value | Use |
@@ -544,7 +544,7 @@ These four are surfacings of endpoints and flows the specs already define. Nothi
 38d. When every Step in a run is filtered out — which per Requirement 56b implies the run contains no faults — the stream renders a single `··· {n} steps hidden ···` rule and no empty headers, and the minimap still shows every tick at reduced opacity.
 38e. When a filter is active and a new matching event arrives, it appends normally; when a new non-matching event arrives, the hidden-count rule increments rather than the stream reflowing.
 38f. When the operator switches to Compact while an `error` notice is on screen, the notice does not change size or lose its tint.
-39. When the viewport is narrower than 1280px, the layout does not reflow to a mobile arrangement; the content area scrolls horizontally. Mobile is out of scope.
+39. When the viewport is narrower than 900px, the rail becomes a top bar and the content column uses the full width. Tables scroll inside the content area.
 40. When a status must be rendered in a context that cannot show a text label, the context is out of specification. Every status readout carries a label; only the minimap and the health strip are exempt.
 
 ## Acceptance Criteria

@@ -3,10 +3,9 @@
  * and no rule introduces a colour, size, spacing value, or radius outside that set, which
  * is the design spec's first acceptance criterion.
  *
- * DESKTOP ONLY, >=1280px. There is no media query for width anywhere in this file. Edge
- * case 39: below 1280px the content area scrolls horizontally rather than reflowing, which
- * `min-width` on the content column produces for free. A breakpoint here would be the
- * beginning of the mobile layout the project lists as a non-goal.
+ * The layout reflows below 900px: the rail becomes a top bar, and the content column
+ * uses the full width. Tables scroll inside the content area rather than forcing the
+ * whole shell wider than the viewport.
  */
 
 *,
@@ -23,7 +22,9 @@ body,
 
 body {
   margin: 0;
-  background: var(--surface-0);
+  background:
+    radial-gradient(1200px 480px at 10% -10%, var(--accent-wash), transparent 60%),
+    var(--surface-0);
   color: var(--fg);
   font-family: var(--font-ui);
   font-size: var(--text-body-sm);
@@ -58,6 +59,7 @@ a:hover { color: var(--accent-hover); }
   flex: 0 0 var(--rail-width);
   background: var(--surface-1);
   border-right: 1px solid var(--line);
+  box-shadow: inset -1px 0 0 var(--accent-wash), 8px 0 28px var(--glow);
   display: flex;
   flex-direction: column;
 }
@@ -103,11 +105,40 @@ a:hover { color: var(--accent-hover); }
 
 .app-content {
   flex: 1;
-  /* Requirement 39 / edge 39 — horizontal scroll below 1280px, never a reflow. */
-  min-width: calc(var(--min-viewport) - var(--rail-width));
+  min-width: 0;
   overflow: auto;
   padding: var(--space-6);
   background: var(--surface-1);
+}
+
+.cast-canvas {
+  width: 100%;
+  height: 320px;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 0 22px var(--glow);
+  background: var(--surface-1);
+}
+
+.rail-foot {
+  display: flex;
+  flex-direction: column;
+}
+
+.theme-toggle {
+  margin: var(--space-3) var(--space-4);
+  justify-content: center;
+  border-color: var(--line-strong);
+  box-shadow: 0 0 12px var(--glow);
+}
+
+.page-header {
+  flex-wrap: wrap;
+}
+
+[role="dialog"] {
+  width: min(560px, calc(100vw - 32px)) !important;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
 }
 
 /* ── Tables (Requirements 37, 10, 15) ──────────────────────────────────────────────── */
@@ -118,6 +149,7 @@ a:hover { color: var(--accent-hover); }
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
+  box-shadow: 0 0 0 1px var(--accent-wash), 0 0 24px var(--accent-wash);
 }
 
 .data-table th {
@@ -178,8 +210,9 @@ a:hover { color: var(--accent-hover); }
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--surface-0);
+  color: var(--accent-fg);
   font-weight: var(--weight-medium);
+  box-shadow: 0 0 16px var(--glow);
 }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 
@@ -378,3 +411,89 @@ textarea.input { height: auto; padding: var(--space-2); line-height: var(--leadi
    removing the animation would remove the event that triggers validation entirely. */
 
 .problems-panel { min-height: 0; }
+
+@media (max-width: 900px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .nav-rail {
+    width: 100%;
+    flex: 0 0 auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 8px 24px var(--glow);
+  }
+
+  .nav-brand {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .nav-items {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .nav-item {
+    flex: 0 0 auto;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    padding: 0 var(--space-3);
+  }
+
+  .nav-item-active {
+    border-bottom-color: var(--accent);
+  }
+
+  .nav-indicator {
+    display: none;
+  }
+
+  .rail-foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .theme-toggle {
+    margin: var(--space-2) 0 var(--space-2) var(--space-4);
+  }
+
+  .health-strip {
+    flex-wrap: wrap;
+  }
+
+  .app-content {
+    padding: var(--space-4);
+  }
+
+  .editor-split {
+    flex-direction: column;
+  }
+
+  .editor-split .editor-surface {
+    min-height: 240px;
+  }
+
+  .problems-panel {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    max-height: 40vh;
+    border-left: 0 !important;
+    border-top: 1px solid var(--line);
+  }
+
+  .data-table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .drawer-surface {
+    width: 100% !important;
+  }
+
+  .cast-canvas {
+    height: 240px;
+  }
+}

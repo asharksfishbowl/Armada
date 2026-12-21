@@ -16,14 +16,15 @@
  * the only one entitled to escalate beyond its own row. The health strip explicitly raises
  * none (Requirement 35d).
  *
- * DESKTOP ONLY, >=1280px (Requirement 21 non-goal, edge 39). Below that the content area
- * scrolls horizontally; it does not reflow. There is no mobile layout and no breakpoint.
+ * Below 900px the rail becomes a top bar and the content column takes the full width.
+ * Tables scroll inside that column rather than widening the shell.
  */
 
 import { NavLink, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
 import { HealthStrip } from './HealthStrip';
+import { ThemeToggle } from './ThemeToggle';
 import { NAV_DESTINATIONS } from '../routes';
 import { fetchBindings } from '../lib/api';
 import { useResource } from '../lib/useResource';
@@ -91,7 +92,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <div style={{ flex: 1 }} />
-        <HealthStrip />
+        <div className="rail-foot">
+          <ThemeToggle />
+          <HealthStrip />
+        </div>
       </nav>
 
       <main className="app-content">{children}</main>
@@ -114,6 +118,7 @@ export function PageHeader({
 }) {
   return (
     <header
+      className="page-header"
       style={{
         display: 'flex',
         alignItems: 'center',

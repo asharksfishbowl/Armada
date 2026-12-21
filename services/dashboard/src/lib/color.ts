@@ -78,3 +78,15 @@ export function parseHexTokens(css: string): Map<string, string> {
   }
   return tokens;
 }
+
+/**
+ * Hex tokens for one theme. The dark block is `:root`; the light block is
+ * `[data-theme="light"]`. A later block must not overwrite the earlier one, or the
+ * contrast test would measure only the theme that happens to be declared last.
+ */
+export function parseThemeTokens(css: string, theme: 'dark' | 'light'): Map<string, string> {
+  const lightAt = css.search(/\n\[data-theme="light"\]/);
+  if (lightAt < 0) throw new Error('tokens.css does not declare a light theme');
+  const block = theme === 'dark' ? css.slice(0, lightAt) : css.slice(lightAt);
+  return parseHexTokens(block);
+}

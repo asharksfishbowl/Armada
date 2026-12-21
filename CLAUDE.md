@@ -101,7 +101,7 @@ Preserve this. A change that makes the default path require a key or a GPU is a 
 - No pretraining or full-parameter fine-tuning. LoRA only.
 - No agent-to-agent communication outside manager/worker delegation.
 - No hosted/SaaS deployment. Compose on one host.
-- Dashboard: no light theme, no mobile/tablet layouts (desktop ≥1280px).
+- Dashboard: dark and light themes, and a layout that reflows below 900px.
 
 ## Licensing — proprietary
 

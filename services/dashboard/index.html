@@ -3,7 +3,7 @@
   Vite's entry document. It replaces the Phase 0 placeholder that used to live at
   public/index.html, which hardcoded NEAR-COPIES of the design spec's palette (#0b0d10 for
   --surface-0, #16191f for --surface-2, and so on) while claiming in its own comment that
-  the colours were lifted from the spec. They were not, and after the Armada Oak amendment
+  the colours were lifted from the spec. They were not, and after later palette changes
   they were not even close. That file is deleted rather than corrected: the values now come
   from src/styles/tokens.css, which is the single source of truth and is the file the
   contrast test reads. Restating a token anywhere is what created that defect.
@@ -22,14 +22,16 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <!--
-      No `width=device-width`. The dashboard targets a desktop browser at >=1280px
-      (Requirement 21's non-goal, edge case 39): below that the content area scrolls
-      horizontally and never reflows. A device-width viewport would invite exactly the
-      mobile layout the project lists as a non-goal.
-    -->
-    <meta name="viewport" content="width=1280" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Armada</title>
+    <script>
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('armada-theme'); } catch (err) { stored = null; }
+        var light = stored === 'light' || (stored !== 'dark' && window.matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

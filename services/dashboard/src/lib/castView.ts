@@ -11,10 +11,10 @@ export function castPackagePath(castId: string): string {
   return `/forge/casts/${encodeURIComponent(castId)}/package`;
 }
 
-/** int4 weights run from -7 to 7. The die paints them on the oak ramp, not as a status. */
+/** int4 weights run from -7 to 7. The die paints them on a blue ramp, not as a status. */
 export function weightTone(value: number): string {
   const clamped = Math.max(-7, Math.min(7, Math.round(value)));
   const step = (clamped + 7) / 14;
-  const channel = Math.round(40 + step * 180);
-  return `rgb(${channel}, ${Math.round(channel * 0.82)}, ${Math.round(channel * 0.62)})`;
+  const blue = Math.round(70 + step * 170);
+  return `rgb(${Math.round(20 + step * 40)}, ${Math.round(blue * 0.72)}, ${blue})`;
 }

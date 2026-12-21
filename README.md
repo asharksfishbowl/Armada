@@ -148,7 +148,7 @@ Requirements are numbered and referenced across specs (e.g. "Agent Runtime R25")
 - No pretraining or full-parameter fine-tuning. LoRA only.
 - No agent-to-agent communication outside manager/worker delegation.
 - No hosted or SaaS deployment. Compose on one host.
-- Dashboard: no light theme, no mobile layouts (desktop ≥1280px).
+- Dashboard ships a dark theme and a light theme, and the layout reflows below 900px.
 
 ---
 

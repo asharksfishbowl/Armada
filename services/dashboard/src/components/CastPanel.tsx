@@ -142,7 +142,7 @@ export function CastPanel() {
           >
             {cast.model.hardened_sample}
           </pre>
-          <div style={{ display: 'flex', gap: 'var(--space-2)', margin: 'var(--space-3) 0' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', margin: 'var(--space-3) 0', flexWrap: 'wrap' }}>
             {(['board', 'die', 'schematic'] as const).map((name) => (
               <button
                 key={name}
