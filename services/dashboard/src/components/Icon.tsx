@@ -15,6 +15,7 @@ export const ICON_NAMES = [
   'agents',
   'teams',
   'runs',
+  'knowledge',
   'plus',
   'play',
   'download',
@@ -70,6 +71,13 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   runs: <path d="M4.2 2.8 L13 8 L4.2 13.2 Z" />,
+  knowledge: (
+    <>
+      <path d="M3.2 3.4 H7.2 A1.6 1.6 0 0 1 8.8 5 V13.2 H4.4 A1.2 1.2 0 0 1 3.2 12 Z" />
+      <path d="M12.8 3.4 H8.8 A1.6 1.6 0 0 0 7.2 5" />
+      <path d="M8.8 5 V13.2 H11.6 A1.2 1.2 0 0 0 12.8 12 Z" />
+    </>
+  ),
   plus: <path d="M8 3 V13 M3 8 H13" />,
   play: <path d="M4.4 2.8 L13 8 L4.4 13.2 Z" />,
   download: (

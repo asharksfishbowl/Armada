@@ -275,11 +275,131 @@ a:hover { color: var(--accent-hover); }
   flex-direction: column;
 }
 
-.theme-toggle {
+.theme-toggle,
+.tutorial-button {
   margin: var(--space-3) var(--space-4);
   justify-content: center;
   border-color: var(--line-strong);
   box-shadow: 0 0 12px var(--glow);
+}
+
+.tutorial-button {
+  margin-bottom: 0;
+}
+
+.nav-reference {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.tip {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.nav-items .tip,
+.rail-foot .tip {
+  display: flex;
+  width: 100%;
+}
+
+.tip-anchor {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.nav-items .tip-anchor,
+.rail-foot .tip-anchor {
+  display: flex;
+  width: 100%;
+}
+
+.tip-bubble {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: calc(100% + var(--space-2));
+  display: none;
+  width: min(280px, calc(100vw - 32px));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-overlay);
+  background: var(--surface-3);
+  color: var(--fg);
+  box-shadow: 0 0 16px var(--glow);
+  font-size: var(--text-micro);
+  line-height: var(--leading-micro);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.tip-right .tip-bubble {
+  left: calc(100% + var(--space-2));
+  top: 0;
+}
+
+.tip:hover .tip-bubble,
+.tip:focus-within .tip-bubble {
+  display: block;
+}
+
+.knowledge-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.knowledge-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  padding: var(--space-4);
+}
+
+.tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.tour-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-0);
+  opacity: 0.72;
+}
+
+.tour-spot {
+  position: fixed;
+  z-index: 41;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-control);
+  box-shadow: 0 0 0 9999px var(--surface-0), 0 0 18px var(--glow);
+  pointer-events: none;
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 42;
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-overlay);
+  background: var(--surface-2);
+  color: var(--fg);
+  box-shadow: 0 0 24px var(--glow);
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .page-header {
@@ -607,8 +727,25 @@ textarea.input { height: auto; padding: var(--space-2); line-height: var(--leadi
     gap: var(--space-2);
   }
 
-  .theme-toggle {
+  .theme-toggle,
+  .tutorial-button {
     margin: var(--space-2) 0 var(--space-2) var(--space-4);
+  }
+
+  .nav-reference {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    display: flex;
+  }
+
+  .knowledge-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tip-right .tip-bubble {
+    left: 0;
+    top: calc(100% + var(--space-2));
   }
 
   .health-strip {

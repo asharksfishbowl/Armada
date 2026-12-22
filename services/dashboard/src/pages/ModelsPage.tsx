@@ -29,6 +29,8 @@
 
 import { CastPanel } from '../components/CastPanel';
 import { Icon } from '../components/Icon';
+import { Tip } from '../components/Tip';
+import { MODEL_COLUMN_TIPS } from '../lib/knowledge';
 import { PageHeader } from '../components/AppShell';
 import { CopyToken } from '../components/CopyToken';
 import { EmptyState, LoadError } from '../components/EmptyState';
@@ -82,12 +84,12 @@ export function ModelsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>base_model_id</th>
-                <th style={{ width: '130px' }}>Context window</th>
-                <th style={{ width: '120px' }}>Quantization</th>
-                <th style={{ width: '110px' }}>Smoke test</th>
-                <th style={{ width: '150px' }}>Binding status</th>
-                <th style={{ width: '240px' }}>Weights</th>
+                <th><Tip text={MODEL_COLUMN_TIPS.base_model_id ?? ''}>base_model_id</Tip></th>
+                <th style={{ width: '130px' }}><Tip text={MODEL_COLUMN_TIPS['Context window'] ?? ''}>Context window</Tip></th>
+                <th style={{ width: '120px' }}><Tip text={MODEL_COLUMN_TIPS.Quantization ?? ''}>Quantization</Tip></th>
+                <th style={{ width: '110px' }}><Tip text={MODEL_COLUMN_TIPS['Smoke test'] ?? ''}>Smoke test</Tip></th>
+                <th style={{ width: '150px' }}><Tip text={MODEL_COLUMN_TIPS['Binding status'] ?? ''}>Binding status</Tip></th>
+                <th style={{ width: '240px' }}><Tip text={MODEL_COLUMN_TIPS.Weights ?? ''}>Weights</Tip></th>
               </tr>
             </thead>
             <tbody>

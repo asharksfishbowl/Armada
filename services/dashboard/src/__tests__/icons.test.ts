@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { ICON_NAMES } from '../components/Icon';
-import { NAV_DESTINATIONS } from '../routes';
+import { NAV_DESTINATIONS, REFERENCE_DESTINATIONS } from '../routes';
 import { sourceFile } from './source-root';
 
 test('every navigation destination names an icon that exists', () => {
   const names = new Set<string>(ICON_NAMES);
-  for (const destination of NAV_DESTINATIONS) {
+  for (const destination of [...NAV_DESTINATIONS, ...REFERENCE_DESTINATIONS]) {
     assert.ok(names.has(destination.icon), `${destination.path} has no icon`);
   }
 });

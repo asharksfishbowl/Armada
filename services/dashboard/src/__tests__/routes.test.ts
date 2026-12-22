@@ -28,7 +28,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
 import { sourceFile } from './source-root';
-import { EDITOR_PATHS, NAV_DESTINATIONS, ROUTES } from '../routes';
+import { EDITOR_PATHS, NAV_DESTINATIONS, REFERENCE_DESTINATIONS, ROUTES } from '../routes';
 
 test('every page module in src/pages is mounted on a route', () => {
   const pageFiles = readdirSync(sourceFile('pages'))
@@ -57,7 +57,7 @@ test('every navigation destination resolves to a mounted route', () => {
   // Requirement 34's six destinations, in pipeline order. A nav item pointing at a path
   // with no route renders a blank page and reports nothing.
   const paths = new Set(ROUTES.map((entry) => entry.path));
-  for (const destination of NAV_DESTINATIONS) {
+  for (const destination of [...NAV_DESTINATIONS, ...REFERENCE_DESTINATIONS]) {
     assert.ok(
       paths.has(destination.path),
       `nav destination ${destination.path} (${destination.label}) has no route`,
@@ -65,12 +65,16 @@ test('every navigation destination resolves to a mounted route', () => {
   }
 });
 
-test('the navigation rail has exactly six destinations in pipeline order', () => {
+test('the navigation rail keeps the six pipeline destinations in order', () => {
   // Requirement 34 — the order teaches the platform's data flow and is not alphabetical.
-  // Requirement 35c — the health strip is chrome, NOT a seventh destination.
+  // Knowledge follows that sequence as a reference page. It is not inserted into the pipeline.
   assert.deepEqual(
     NAV_DESTINATIONS.map((destination) => destination.label),
     ['Corpora', 'Training', 'Models', 'Agents', 'Teams', 'Runs'],
+  );
+  assert.deepEqual(
+    REFERENCE_DESTINATIONS.map((destination) => destination.label),
+    ['Knowledge'],
   );
 });
 

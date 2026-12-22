@@ -23,6 +23,7 @@ import type { ComponentType } from 'react';
 
 import { AgentsPage } from './pages/AgentsPage';
 import { CorporaPage } from './pages/CorporaPage';
+import { KnowledgePage } from './pages/KnowledgePage';
 import { ModelsPage } from './pages/ModelsPage';
 import { RunDetailPage } from './pages/RunDetailPage';
 import { RunsPage } from './pages/RunsPage';
@@ -57,6 +58,14 @@ export const NAV_DESTINATIONS: readonly { path: string; label: string; icon: 'co
 ];
 
 /**
+ * Knowledge is a reference page, not a pipeline stage. It follows the six pipeline
+ * destinations so the rail still teaches the data flow in order.
+ */
+export const REFERENCE_DESTINATIONS: readonly { path: string; label: string; icon: 'knowledge' }[] = [
+  { path: '/knowledge', label: 'Knowledge', icon: 'knowledge' },
+];
+
+/**
  * Requirement 40a — the editor routes are EXACTLY four. They are routes rather than
  * drawers because a YAML editor plus a 320px problems panel does not fit in 480px.
  */
@@ -86,4 +95,5 @@ export const ROUTES: readonly RouteEntry[] = [
 
   { path: '/runs', element: RunsPage, kind: 'list' },
   { path: '/runs/:runId', element: RunDetailPage, kind: 'detail' },
+  { path: '/knowledge', element: KnowledgePage, kind: 'list' },
 ];

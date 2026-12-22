@@ -55,7 +55,7 @@ cd Armada
 docker compose up
 ```
 
-Dashboard at <http://localhost:3000>. Full walkthrough: **[Getting Started](docs/getting-started.md)**.
+Dashboard at <http://localhost:3000>. The Knowledge menu explains the models and the carrier board. Tutorial spotlights the pipeline. Full walkthrough: **[Getting Started](docs/getting-started.md)**.
 
 Requirements: Docker with Compose v2, **CPU only**, ~20 GB disk, 8 GB RAM minimum.
 
@@ -71,7 +71,7 @@ Five services under one `docker-compose.yml`. No service requires a GPU to start
 |---|---|---|
 | `armada-daemon` | TypeScript | Gateway (HTTP + WS on one port), plugin kernel, agent loop, tool dispatch, sandboxing, team orchestration, event log |
 | `armada-forge` | Python | Corpus ingestion, chunking, embedding, dataset construction, training dispatch, model registry, evaluation |
-| `armada-dashboard` | React | Corpora, training runs, agents, teams, live run inspection |
+| `armada-dashboard` | React | Corpora, training runs, agents, teams, live run inspection, and a Knowledge page for the model and carrier-board technology |
 | `armada-db` | Postgres + pgvector | Relational state and vector index in one store |
 | `armada-models` | Ollama | OpenAI-compatible inference for all registered ModelBindings |
 

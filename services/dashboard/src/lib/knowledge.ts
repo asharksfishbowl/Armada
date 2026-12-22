@@ -1,0 +1,194 @@
+/**
+ * Operator-facing explanations for the Knowledge page, tooltips, and the tutorial.
+ *
+ * The dashboard suite has no DOM renderer, so the checks that can fail in CI live here:
+ * every pipeline destination has an explanation, and every tutorial step names a route
+ * the application actually mounts.
+ */
+
+export interface KnowledgeSection {
+  id: string;
+  title: string;
+  body: string[];
+}
+
+export const PAGE_TIPS: Record<string, string> = {
+  Corpora:
+    'A Corpus is ingested domain text. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
+  Training:
+    'Training builds a LoRA Adapter from a Corpus. This build shows the destination and states that the training pipeline is not included yet.',
+  Models:
+    'The BaseModel shortlist is the set of local models Armada can serve. A Cast freezes a small character model from a Corpus onto a carrier board.',
+  Agents:
+    'An Agent binds a persona, a ModelBinding, tool grants, and an optional Corpus. The same runtime runs a chef or a frontend engineer from the declaration alone.',
+  Teams:
+    'A Team is one manager Agent and one or more workers. The manager delegates; workers do not talk to each other outside that path.',
+  Runs:
+    'A Run is one execution of an Agent or Team. Success is recorded only when the agent calls finish with success. Termination alone is not success.',
+  Knowledge:
+    'This page explains the models and the technology Armada is built around: retrieval, adapters, bindings, and the carrier-board cast.',
+};
+
+export const NAV_TIPS: Record<string, string> = {
+  '/corpora': 'A Corpus is ingested domain text. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
+  '/training': 'Training builds a LoRA Adapter from a Corpus. This build shows the destination and states that the training pipeline is not included yet.',
+  '/models': 'The BaseModel shortlist is the set of local models Armada can serve. A Cast freezes a small character model from a Corpus onto a carrier board.',
+  '/agents': 'An Agent binds a persona, a ModelBinding, tool grants, and an optional Corpus. The same runtime runs a chef or a frontend engineer from the declaration alone.',
+  '/teams': 'A Team is one manager Agent and one or more workers. The manager delegates; workers do not talk to each other outside that path.',
+  '/runs': 'A Run is one execution of an Agent or Team. Success is recorded only when the agent calls finish with success. Termination alone is not success.',
+  '/knowledge': 'This page explains the models and the technology Armada is built around: retrieval, adapters, bindings, and the carrier-board cast.',
+};
+
+export const MODEL_COLUMN_TIPS: Record<string, string> = {
+  base_model_id: 'The shortlist identifier. Definitions refer to a model by this name, never by a generated id.',
+  'Context window': 'How many tokens the BaseModel can read in one request.',
+  Quantization: 'The weight format served for this BaseModel. It affects memory, not the Corpus.',
+  'Smoke test': 'Marked when this shortlist entry is the small CPU model used to prove the pipeline runs.',
+  'Binding status': 'Whether armada-models is serving this BaseModel. missing means the registry says promoted and the server does not.',
+  Weights: 'Download pulls the weights onto this host. Registering a binding does not download anything.',
+};
+
+export const CAST_TIPS = {
+  corpus: 'Casting trains a compact character model from this Corpus text. The BaseModel itself is too large to hardwire.',
+  cast: 'Starts the board-scale train, freezes the weights to int4, and builds the PCBWay package.',
+  board: 'The 3D carrier board. Click a part to highlight it.',
+  die: 'A preview of the hardened int4 weights.',
+  schematic: 'A flat view of the same carrier parts and nets.',
+  download: 'The PCBWay zip: Gerbers, drill, BOM, CPL, and the weight image. PCBWay builds the board. It does not fabricate a custom ASIC.',
+  legend: 'Each row is one placed part. Selecting a row or a chip highlights that part.',
+  cost: 'A planning estimate you can edit. It is not a PCBWay quote.',
+} as const;
+
+export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
+  {
+    id: 'platform',
+    title: 'What Armada is',
+    body: [
+      'Armada is a self-hosted platform for domain-specialized small language models and the tool-using agents that use them. One host runs the dashboard, the daemon, the forge, Postgres, and local inference.',
+      'Specialization uses two channels. A Corpus carries domain knowledge that an agent retrieves. An optional LoRA Adapter carries domain behavior. The default path spends nothing and contacts no paid model provider.',
+    ],
+  },
+  {
+    id: 'pipeline',
+    title: 'The pipeline',
+    body: [
+      'The navigation rail follows the data flow: Corpora, Training, Models, Agents, Teams, Runs. Read it top to bottom and the architecture is the order of the work.',
+      'A Corpus is created, given sources, and ingested into chunks. Training, when this build includes it, turns that Corpus into an Adapter. Models lists the BaseModels and their bindings. An Agent names a model, a Corpus, and the tools it may use. A Team puts a manager over workers. A Run executes one of those and records every event.',
+    ],
+  },
+  {
+    id: 'models',
+    title: 'Models',
+    body: [
+      'A BaseModel is an entry on the curated shortlist in config/base-models.yaml. Registering it writes a ModelBinding. Materializing it is a separate act that downloads the weights. A fresh install transfers zero model bytes until you choose to pull.',
+      'A ModelBinding is a BaseModel plus an Adapter, or the BaseModel alone. Agents refer to the binding by tag. If the database says a binding is promoted and armada-models is not serving it, the status is missing. That is the only status that raises a badge on the navigation rail.',
+      'This build lists the BaseModel shortlist. The Adapter table ships with the training pipeline, and the Models page says so rather than showing an empty table.',
+    ],
+  },
+  {
+    id: 'cast',
+    title: 'Casting a carrier board',
+    body: [
+      'A shortlist BaseModel, and a LoRA Adapter trained on it, do not fit in the carrier flash. Casting trains a compact character model from the Corpus text, freezes those weights to int4, and packages a carrier board for PCBWay.',
+      'The board is a 100 × 70 mm, 2-layer FR-4 carrier. U1 is an iCE40UP5K FPGA. U3 is a 16 Mbit SPI flash that holds the bitstream and the weight image. U2 is a USB UART. U4 makes 3.3 V. U5 makes the 1.2 V core rail. J1 is the USB-C connector.',
+      'PCBWay fabricates that board. It does not fabricate a custom ASIC. The viewer legend, the board and performance figures, and the cost calculator describe this carrier. The cost figures are a planning estimate, not a quote.',
+    ],
+  },
+  {
+    id: 'agents',
+    title: 'Agents, teams, and runs',
+    body: [
+      'An Agent is a declaration: persona, model, optional Corpus, tool grants, and a sandbox profile. Versions are pinned. Editing an agent does not change a run that already started.',
+      'A Team has one manager and one or more workers, plus delegation limits. A Run ends with an outcome. Only an explicit finish with success counts as success. Budgets and a no-progress detector make every run terminate.',
+    ],
+  },
+  {
+    id: 'limits',
+    title: 'What this build does not do',
+    body: [
+      'Training runs, datasets, and the Adapter table are not part of this dashboard build. The Training page states that instead of inventing an empty list.',
+      'Armada is single-operator, on a trusted network, on one host. There is no authentication and no hosted deployment. Do not expose it to an untrusted network.',
+    ],
+  },
+];
+
+export interface TourStep {
+  id: string;
+  path: string;
+  target: string;
+  title: string;
+  body: string;
+}
+
+export const TOUR_STEPS: TourStep[] = [
+  {
+    id: 'rail',
+    path: '/corpora',
+    target: 'nav-rail',
+    title: 'The rail is the pipeline',
+    body: 'Read the menu from Corpora to Runs. That order is how Armada moves from domain text to a finished run. Knowledge, at the end, explains the models and the carrier board.',
+  },
+  {
+    id: 'corpora',
+    path: '/corpora',
+    target: 'page-corpora',
+    title: 'Start with a Corpus',
+    body: 'A Corpus holds the domain text an agent retrieves. Create one, add a source, and ingest it. Until chunks exist, retrieval returns nothing.',
+  },
+  {
+    id: 'training',
+    path: '/training',
+    target: 'page-training',
+    title: 'Training comes next',
+    body: 'Training is where a Corpus becomes a LoRA Adapter. This build keeps the destination and says the pipeline is not included yet.',
+  },
+  {
+    id: 'models',
+    path: '/models',
+    target: 'page-models',
+    title: 'Models are the shortlist',
+    body: 'Each row is a BaseModel. Binding status says whether it is served. Download pulls the weights. Hover a column heading for what that column means.',
+  },
+  {
+    id: 'cast',
+    path: '/models',
+    target: 'cast-panel',
+    title: 'Cast a Corpus to a board',
+    body: 'Casting trains a small character model from a Corpus, freezes it to int4, and builds a PCBWay carrier package. The legend names each chip. The calculator is an estimate, not a quote.',
+  },
+  {
+    id: 'agents',
+    path: '/agents',
+    target: 'page-agents',
+    title: 'An Agent uses a model',
+    body: 'An Agent declaration names the persona, the model binding, the Corpus, and the tools. Open a row to inspect it. Run starts an execution.',
+  },
+  {
+    id: 'teams',
+    path: '/teams',
+    target: 'page-teams',
+    title: 'Teams delegate',
+    body: 'A Team is a manager Agent and its workers. The manager assigns work. Workers do not coordinate with each other outside that delegation.',
+  },
+  {
+    id: 'runs',
+    path: '/runs',
+    target: 'page-runs',
+    title: 'Runs record what happened',
+    body: 'Each Run is one execution. Open it to read the event stream. Success is recorded only when the agent finishes successfully.',
+  },
+  {
+    id: 'knowledge',
+    path: '/knowledge',
+    target: 'page-knowledge',
+    title: 'Knowledge explains the technology',
+    body: 'This page covers Corpora, BaseModels, bindings, adapters, and the carrier-board cast. Use it whenever a term on another page is unclear.',
+  },
+  {
+    id: 'replay',
+    path: '/knowledge',
+    target: 'tutorial-button',
+    title: 'Replay this tour',
+    body: 'Tutorial starts the spotlight again from any page. Escape closes it. Hover a label to read its tooltip.',
+  },
+];

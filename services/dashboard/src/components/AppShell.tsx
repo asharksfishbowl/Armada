@@ -21,13 +21,16 @@
  */
 
 import { NavLink, useLocation } from 'react-router-dom';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { HealthStrip } from './HealthStrip';
 import { Icon } from './Icon';
 import { ThemeToggle } from './ThemeToggle';
-import { NAV_DESTINATIONS } from '../routes';
+import { Tip } from './Tip';
+import { Tutorial, TutorialButton } from './Tutorial';
+import { NAV_DESTINATIONS, REFERENCE_DESTINATIONS } from '../routes';
 import { fetchBindings } from '../lib/api';
+import { NAV_TIPS, PAGE_TIPS } from '../lib/knowledge';
 import { useResource } from '../lib/useResource';
 
 const ITEM_HEIGHT = 36;
@@ -40,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // that a binding stopped being served without navigating to Models to find out.
   const { data: bindings } = useResource(fetchBindings, []);
   const missingCount = (bindings ?? []).filter((binding) => binding.status === 'missing').length;
+  const [tourOpen, setTourOpen] = useState(false);
 
   const activeIndex = NAV_DESTINATIONS.findIndex((destination) =>
     location.pathname.startsWith(destination.path),
@@ -47,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell">
-      <nav className="nav-rail" aria-label="Primary">
+      <nav className="nav-rail" aria-label="Primary" data-tour="nav-rail">
         <div className="nav-brand text-section">
           <Icon name="bolt" />
           Armada
@@ -76,34 +80,51 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : null}
 
           {NAV_DESTINATIONS.map((destination) => (
-            <NavLink
-              key={destination.path}
-              to={destination.path}
-              className={({ isActive }) => (isActive ? 'nav-item nav-item-active' : 'nav-item')}
-              style={{ height: `${ITEM_HEIGHT}px` }}
-            >
-              <Icon name={destination.icon} />
-              <span>{destination.label}</span>
-              {destination.path === '/models' && missingCount > 0 ? (
-                <span
-                  className="nav-badge"
-                  title={`${missingCount} ModelBinding${missingCount === 1 ? '' : 's'} reported promoted but not served by armada-models`}
-                >
-                  {missingCount}
-                </span>
-              ) : null}
-            </NavLink>
+            <Tip key={destination.path} text={NAV_TIPS[destination.path] ?? destination.label} side="right">
+              <NavLink
+                to={destination.path}
+                className={({ isActive }) => (isActive ? 'nav-item nav-item-active' : 'nav-item')}
+                style={{ height: `${ITEM_HEIGHT}px` }}
+              >
+                <Icon name={destination.icon} />
+                <span>{destination.label}</span>
+                {destination.path === '/models' && missingCount > 0 ? (
+                  <span
+                    className="nav-badge"
+                    title={`${missingCount} ModelBinding${missingCount === 1 ? '' : 's'} reported promoted but not served by armada-models`}
+                  >
+                    {missingCount}
+                  </span>
+                ) : null}
+              </NavLink>
+            </Tip>
           ))}
+          <div className="nav-reference">
+            {REFERENCE_DESTINATIONS.map((destination) => (
+              <Tip key={destination.path} text={NAV_TIPS[destination.path] ?? destination.label} side="right">
+                <NavLink
+                  to={destination.path}
+                  className={({ isActive }) => (isActive ? 'nav-item nav-item-active' : 'nav-item')}
+                  style={{ height: `${ITEM_HEIGHT}px` }}
+                >
+                  <Icon name={destination.icon} />
+                  <span>{destination.label}</span>
+                </NavLink>
+              </Tip>
+            ))}
+          </div>
         </div>
 
         <div style={{ flex: 1 }} />
         <div className="rail-foot">
+          <TutorialButton onStart={() => setTourOpen(true)} />
           <ThemeToggle />
           <HealthStrip />
         </div>
       </nav>
 
-      <main className="app-content">{children}</main>
+      <main className="app-content" data-tour="app-content">{children}</main>
+      <Tutorial open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   );
 }
@@ -121,9 +142,11 @@ export function PageHeader({
   count?: number;
   action?: ReactNode;
 }) {
+  const tip = PAGE_TIPS[title];
   return (
     <header
       className="page-header"
+      data-tour={`page-${title.toLowerCase()}`}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -131,9 +154,17 @@ export function PageHeader({
         marginBottom: 'var(--space-4)',
       }}
     >
-      <h1 className="text-page" style={{ margin: 0, color: 'var(--fg)' }}>
-        {title}
-      </h1>
+      {tip ? (
+        <Tip text={tip}>
+          <h1 className="text-page" style={{ margin: 0, color: 'var(--fg)' }}>
+            {title}
+          </h1>
+        </Tip>
+      ) : (
+        <h1 className="text-page" style={{ margin: 0, color: 'var(--fg)' }}>
+          {title}
+        </h1>
+      )}
       {count !== undefined ? (
         <span className="text-body-sm counter" style={{ color: 'var(--fg-muted)' }}>
           {count}

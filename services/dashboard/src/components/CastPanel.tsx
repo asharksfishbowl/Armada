@@ -10,6 +10,8 @@ import { useState } from 'react';
 
 import { CastView, type CastSchematic } from './CastView';
 import { Icon } from './Icon';
+import { Tip } from './Tip';
+import { CAST_TIPS } from '../lib/knowledge';
 import { castPackagePath, estimateCastCost, type CastViewName, type CostLine } from '../lib/castView';
 import { ApiError, fetchCorpora } from '../lib/api';
 import { useAction, useResource } from '../lib/useResource';
@@ -115,7 +117,7 @@ export function CastPanel() {
   const selected = corpusName || rows.find((row) => row.chunk_count > 0)?.name || '';
 
   return (
-    <section style={{ marginTop: 'var(--space-8)' }}>
+    <section data-tour="cast-panel" style={{ marginTop: 'var(--space-8)' }}>
       <h2 className="text-section" style={{ margin: '0 0 var(--space-3)' }}>
         Cast to a carrier board
       </h2>
@@ -138,9 +140,11 @@ export function CastPanel() {
         </p>
       ) : (
         <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexWrap: 'wrap' }}>
-          <label className="text-body-sm" htmlFor="cast-corpus">
-            Corpus
-          </label>
+          <Tip text={CAST_TIPS.corpus}>
+            <label className="text-body-sm" htmlFor="cast-corpus">
+              Corpus
+            </label>
+          </Tip>
           <select
             id="cast-corpus"
             className="input"
@@ -153,18 +157,20 @@ export function CastPanel() {
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={run.pending || selected.length === 0}
-            onClick={() => {
-              setCorpusName(selected);
-              void run.run(selected);
-            }}
-          >
-            <Icon name="board" />
-            {run.pending ? 'Casting…' : 'Cast board'}
-          </button>
+          <Tip text={CAST_TIPS.cast}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={run.pending || selected.length === 0}
+              onClick={() => {
+                setCorpusName(selected);
+                void run.run(selected);
+              }}
+            >
+              <Icon name="board" />
+              {run.pending ? 'Casting…' : 'Cast board'}
+            </button>
+          </Tip>
         </div>
       )}
 
@@ -201,20 +207,23 @@ export function CastPanel() {
           </pre>
           <div style={{ display: 'flex', gap: 'var(--space-2)', margin: 'var(--space-3) 0', flexWrap: 'wrap' }}>
             {(['board', 'die', 'schematic'] as const).map((name) => (
-              <button
-                key={name}
-                type="button"
-                className={view === name ? 'btn btn-primary' : 'btn'}
-                onClick={() => setView(name)}
-              >
-                <Icon name={name} />
-                {name}
-              </button>
+              <Tip key={name} text={CAST_TIPS[name]}>
+                <button
+                  type="button"
+                  className={view === name ? 'btn btn-primary' : 'btn'}
+                  onClick={() => setView(name)}
+                >
+                  <Icon name={name} />
+                  {name}
+                </button>
+              </Tip>
             ))}
-            <a className="btn" href={castPackagePath(cast.cast_id)} download={`${cast.name}-pcbway.zip`}>
-              <Icon name="download" />
-              Download PCBWay zip
-            </a>
+            <Tip text={CAST_TIPS.download}>
+              <a className="btn" href={castPackagePath(cast.cast_id)} download={`${cast.name}-pcbway.zip`}>
+                <Icon name="download" />
+                Download PCBWay zip
+              </a>
+            </Tip>
           </div>
           <div className="cast-stage">
             <CastView
@@ -225,9 +234,11 @@ export function CastPanel() {
               onSelect={setSelectedRef}
             />
             <aside className="cast-legend" aria-label="Chip legend">
-              <h3 className="text-body-sm" style={{ margin: '0 0 var(--space-2)' }}>
-                Legend
-              </h3>
+              <Tip text={CAST_TIPS.legend}>
+                <h3 className="text-body-sm" style={{ margin: '0 0 var(--space-2)' }}>
+                  Legend
+                </h3>
+              </Tip>
               <p className="text-micro" style={{ color: 'var(--fg-muted)', margin: '0 0 var(--space-2)' }}>
                 Select a part on the board or in this list to highlight it.
               </p>
@@ -366,7 +377,9 @@ function CostCalculator({
 
   return (
     <section className="cast-cost">
-      <h3 className="text-body-sm">Cost calculator</h3>
+      <Tip text={CAST_TIPS.cost}>
+        <h3 className="text-body-sm">Cost calculator</h3>
+      </Tip>
       <p className="text-micro" style={{ color: 'var(--fg-muted)' }}>{note}</p>
       <div className="cast-cost-controls">
         <label className="text-body-sm">
