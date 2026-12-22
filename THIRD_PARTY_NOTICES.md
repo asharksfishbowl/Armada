@@ -109,7 +109,7 @@ phase that needed them.
 | `react`, `react-dom` | MIT | — |
 | `react-router-dom`, `react-router` | MIT | — |
 | `yaml` | ISC | Client-side YAML CST, for mapping a validation error's field path to a line. Already a daemon dependency at the same major version. |
-| `three` | MIT | WebGL view of a cast carrier board, weight die, and schematic on the Models page. |
+| `three` | MIT | WebGL view of a cast board, weight die, and schematic on the Models page. |
 | `vite` | MIT | Build tooling, not shipped in the bundle |
 | `@vitejs/plugin-react` | MIT | Build tooling |
 | `typescript` | Apache 2.0 | Build tooling |

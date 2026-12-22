@@ -12,13 +12,20 @@ import { CastView, type CastSchematic } from './CastView';
 import { Icon } from './Icon';
 import { Tip } from './Tip';
 import { CAST_TIPS } from '../lib/knowledge';
-import { castPackagePath, estimateCastCost, type CastViewName, type CostLine } from '../lib/castView';
+import { castPackagePath, estimateCastCost, fpgaSpecLine, type CastViewName, type CostLine } from '../lib/castView';
 import { ApiError, fetchCorpora } from '../lib/api';
 import { useAction, useResource } from '../lib/useResource';
+
+interface BoardChoice {
+  board_type: string;
+  name: string;
+  summary: string;
+}
 
 interface CastRecord {
   cast_id: string;
   name: string;
+  board_type: string;
   limitation: string;
   source: { kind: string; name: string; corpus_name?: string; base_model_id?: string };
   model: {
@@ -31,6 +38,10 @@ interface CastRecord {
   schematic: CastSchematic;
   weight_preview: number[];
   board: {
+    board_type?: string;
+    name?: string;
+    form_factor?: string;
+    connector?: string;
     width_mm: number;
     height_mm: number;
     layers: number;
@@ -68,11 +79,34 @@ interface CastRecord {
   };
 }
 
-async function postCast(corpusName: string): Promise<CastRecord> {
+const FALLBACK_BOARDS: BoardChoice[] = [
+  {
+    board_type: 'usb-carrier',
+    name: 'USB carrier',
+    summary: '100 × 70 mm USB-C carrier. The iCE40UP5K runs the cast model. This board has no PCIe edge.',
+  },
+  {
+    board_type: 'pcie-card',
+    name: 'PCIe card',
+    summary:
+      'Low-profile PCIe x1 card. The XC7A35T is the PCIe endpoint. The package does not include a PCIe bitstream.',
+  },
+];
+
+async function fetchBoards(): Promise<BoardChoice[]> {
+  const response = await fetch('/forge/casts/boards');
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok || !Array.isArray(body)) {
+    throw new ApiError(response.status, body, 'Board types could not be loaded.');
+  }
+  return body as BoardChoice[];
+}
+
+async function postCast(corpusName: string, boardType: string): Promise<CastRecord> {
   const response = await fetch('/forge/casts', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ corpus_name: corpusName, steps: 1200 }),
+    body: JSON.stringify({ corpus_name: corpusName, steps: 1200, board_type: boardType }),
   });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
@@ -85,7 +119,9 @@ async function postCast(corpusName: string): Promise<CastRecord> {
 
 export function CastPanel() {
   const corpora = useResource(fetchCorpora, []);
+  const boardList = useResource(fetchBoards, []);
   const [corpusName, setCorpusName] = useState('');
+  const [boardType, setBoardType] = useState('usb-carrier');
   const [view, setView] = useState<CastViewName>('board');
   const [cast, setCast] = useState<CastRecord | null>(null);
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
@@ -97,7 +133,7 @@ export function CastPanel() {
   const [lines, setLines] = useState<CostLine[]>([]);
 
   const run = useAction(async (name: string) => {
-    const next = await postCast(name);
+    const next = await postCast(name, boardType);
     setCast(next);
     setSelectedRef('U1');
     setFabSetup(next.cost_defaults.fab_setup_usd);
@@ -114,18 +150,23 @@ export function CastPanel() {
   });
 
   const rows = corpora.data ?? [];
+  const boardsAvailable = boardList.data && boardList.data.length > 0 ? boardList.data : FALLBACK_BOARDS;
+  const selectedBoard = boardsAvailable.find((board) => board.board_type === boardType) ?? boardsAvailable[0];
   const selected = corpusName || rows.find((row) => row.chunk_count > 0)?.name || '';
 
   return (
     <section data-tour="cast-panel" style={{ marginTop: 'var(--space-8)' }}>
       <h2 className="text-section" style={{ margin: '0 0 var(--space-3)' }}>
-        Cast to a carrier board
+        Cast to a board
       </h2>
       <p className="text-body-sm" style={{ color: 'var(--fg-muted)', margin: '0 0 var(--space-3)' }}>
         A BaseModel and its LoRA Adapter are too large to hardwire. Casting trains a compact
         character model from the Corpus text, freezes those weights to int4, and builds the
-        PCBWay package for the carrier board. PCBWay fabricates the board. It does not
-        fabricate a custom ASIC. Review the Gerbers in the PCBWay viewer before ordering.
+        PCBWay package for the board you choose. The USB carrier is the default. The PCIe
+        card is a separate board: the USB FPGA has no PCIe link, and the PCIe package does
+        not include a PCIe bitstream. PCBWay fabricates the board. It does not fabricate a
+        custom ASIC. Neither board holds the conversational BaseModel. Review the Gerbers
+        in the PCBWay viewer before ordering.
       </p>
 
       {corpora.error ? (
@@ -157,6 +198,23 @@ export function CastPanel() {
               </option>
             ))}
           </select>
+          <Tip text={CAST_TIPS.boardType}>
+            <label className="text-body-sm" htmlFor="cast-board">
+              Board
+            </label>
+          </Tip>
+          <select
+            id="cast-board"
+            className="input"
+            value={selectedBoard?.board_type ?? 'usb-carrier'}
+            onChange={(event) => setBoardType(event.target.value)}
+          >
+            {boardsAvailable.map((board) => (
+              <option key={board.board_type} value={board.board_type}>
+                {board.name}
+              </option>
+            ))}
+          </select>
           <Tip text={CAST_TIPS.cast}>
             <button
               type="button"
@@ -174,6 +232,12 @@ export function CastPanel() {
         </div>
       )}
 
+      {selectedBoard && rows.length > 0 ? (
+        <p className="text-micro" style={{ color: 'var(--fg-muted)', margin: 'var(--space-2) 0 0' }}>
+          {selectedBoard.summary}
+        </p>
+      ) : null}
+
       {run.error ? (
         <p className="text-body-sm" style={{ color: 'var(--status-warn)', marginTop: 'var(--space-3)' }}>
           {run.error instanceof Error ? run.error.message : 'The cast failed.'}
@@ -184,6 +248,8 @@ export function CastPanel() {
         <div style={{ marginTop: 'var(--space-4)' }}>
           <p className="text-body-sm" style={{ margin: '0 0 var(--space-2)' }}>
             <span className="counter">{cast.name}</span>
+            {' · '}
+            {cast.board.name ?? cast.board_type}
             {' · '}
             loss {cast.model.final_loss.toFixed(3)}
             {' · '}
@@ -270,6 +336,9 @@ export function CastPanel() {
             <section>
               <h3 className="text-body-sm">Board specs</h3>
               <dl className="cast-spec-list">
+                <div><dt>Board</dt><dd>{cast.board.name ?? 'USB carrier'}</dd></div>
+                <div><dt>Form</dt><dd>{cast.board.form_factor ?? `${cast.board.width_mm} × ${cast.board.height_mm} mm`}</dd></div>
+                <div><dt>Connector</dt><dd>{cast.board.connector ?? 'USB-C'}</dd></div>
                 <div><dt>Size</dt><dd>{cast.board.width_mm} × {cast.board.height_mm} mm</dd></div>
                 <div><dt>Stack</dt><dd>{cast.board.layers} layers, {cast.board.material}, {cast.board.thickness_mm} mm, {cast.board.copper_oz} oz copper</dd></div>
                 <div><dt>Nets</dt><dd>{cast.schematic.nets.map((net) => net.name).join(', ')}</dd></div>
@@ -283,7 +352,7 @@ export function CastPanel() {
                 <div><dt>Training</dt><dd>{cast.performance.steps} steps, loss {cast.performance.final_loss.toFixed(3)}</dd></div>
                 <div><dt>Weights</dt><dd>{cast.performance.parameter_count.toLocaleString()} int{cast.performance.weight_bits} values, {cast.performance.rom_bits.toLocaleString()} ROM bits ({cast.performance.rom_bytes.toLocaleString()} bytes)</dd></div>
                 <div><dt>Flash</dt><dd>{cast.performance.flash_used_percent}% of the {cast.performance.flash_bytes.toLocaleString()} byte SPI flash</dd></div>
-                <div><dt>FPGA</dt><dd>{cast.performance.fpga_logic_cells.toLocaleString()} logic cells, {cast.performance.fpga_ebr_kbits} Kbit block RAM, {cast.performance.fpga_spram_kbits.toLocaleString()} Kbit single-port RAM</dd></div>
+                <div><dt>FPGA</dt><dd>{fpgaSpecLine(cast.performance)}</dd></div>
               </dl>
               <p className="text-micro" style={{ color: 'var(--fg-muted)' }}>{cast.performance.note}</p>
             </section>

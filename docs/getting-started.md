@@ -178,13 +178,16 @@ Once every service is healthy:
    install that run is a smoke test and cannot be promoted. A conversation the game can
    serve needs a BaseModel, or a promoted Adapter from a quality run.
 
-   The USB carrier cast is a different artifact. It holds a compact character model in
-   16 Mbit of flash and connects over USB. It cannot run the conversational model, and it
-   has no PCIe edge. To host the NPC for a game, serve the model on the host, then use the
-   rack panel on Models. Enter the PCIe card memory, the conversations you have measured
-   on one card, the slots in a server, and the servers in a rack. Until you have that
-   measurement, conversations per card stays at 1. The panel counts cards, servers, and
-   racks. It is a planning estimate. Armada does not build the PCIe card.
+   The board cast is a different artifact. On Models, choose USB carrier or PCIe card,
+   then cast a Corpus. The USB carrier holds a compact character model in 16 Mbit of
+   flash and connects over USB. It has no PCIe edge. The PCIe card is a low-profile x1
+   review package with an XC7A35T. That package does not include a PCIe bitstream.
+   Neither board can run the conversational model. To host the NPC for a game, serve the
+   model on the host, then use the rack panel on Models. Enter the host-card memory, the
+   conversations you have measured on one card, the slots in a server, and the servers
+   in a rack. Until you have that measurement, conversations per card stays at 1. The
+   panel counts cards, servers, and racks. It is a planning estimate. The cast PCIe card
+   is not that host card.
 
 2. **Give a Corpus something to retrieve, and build the vector database.** On the
    Corpora page, open a corpus, upload a document, and choose **Ingest · build vector

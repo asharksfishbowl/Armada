@@ -18,7 +18,7 @@ export const PAGE_TIPS: Record<string, string> = {
   Training:
     'Training builds a named LoRA Adapter. Upload JSONL to make a dataset, then launch a run. A CPU smoke run cannot be promoted.',
   Models:
-    'The BaseModel shortlist is the set of local models Armada can serve. A Cast freezes a small character model from a Corpus onto a carrier board.',
+    'The BaseModel shortlist is the set of local models Armada can serve. A Cast freezes a small character model from a Corpus onto a USB carrier or a PCIe card.',
   Agents:
     'An Agent binds a persona, a ModelBinding, tool grants, and an optional Corpus. The same runtime runs a chef or a frontend engineer from the declaration alone.',
   Teams:
@@ -26,17 +26,17 @@ export const PAGE_TIPS: Record<string, string> = {
   Runs:
     'A Run is one execution of an Agent or Team. Success is recorded only when the agent calls finish with success. Termination alone is not success.',
   Knowledge:
-    'This page explains the models and the technology Armada is built around: retrieval, adapters, bindings, and the carrier-board cast.',
+    'This page explains the models and the technology Armada is built around: retrieval, adapters, bindings, and the board cast.',
 };
 
 export const NAV_TIPS: Record<string, string> = {
   '/corpora': 'A Corpus is ingested domain text. Ingest builds the vector database. The Map tab draws those embeddings. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
   '/training': 'Training builds a named LoRA Adapter. Upload JSONL to make a dataset, then launch a run. A CPU smoke run cannot be promoted.',
-  '/models': 'The BaseModel shortlist is the set of local models Armada can serve. A Cast freezes a small character model from a Corpus onto a carrier board.',
+  '/models': 'The BaseModel shortlist is the set of local models Armada can serve. A Cast freezes a small character model from a Corpus onto a USB carrier or a PCIe card.',
   '/agents': 'An Agent binds a persona, a ModelBinding, tool grants, and an optional Corpus. The same runtime runs a chef or a frontend engineer from the declaration alone.',
   '/teams': 'A Team is one manager Agent and one or more workers. The manager delegates; workers do not talk to each other outside that path.',
   '/runs': 'A Run is one execution of an Agent or Team. Success is recorded only when the agent calls finish with success. Termination alone is not success.',
-  '/knowledge': 'This page explains the models and the technology Armada is built around: retrieval, adapters, bindings, and the carrier-board cast.',
+  '/knowledge': 'This page explains the models and the technology Armada is built around: retrieval, adapters, bindings, and the board cast.',
 };
 
 export const MODEL_COLUMN_TIPS: Record<string, string> = {
@@ -51,9 +51,10 @@ export const MODEL_COLUMN_TIPS: Record<string, string> = {
 export const CAST_TIPS = {
   corpus: 'Casting trains a compact character model from this Corpus text. The BaseModel itself is too large to hardwire.',
   cast: 'Starts the board-scale train, freezes the weights to int4, and builds the PCBWay package.',
-  board: 'The 3D carrier board. Click a part to highlight it.',
+  boardType: 'USB carrier is the default. PCIe card is a separate low-profile x1 board. The USB FPGA has no PCIe link.',
+  board: 'The 3D board for this cast. Click a part to highlight it.',
   die: 'A preview of the hardened int4 weights.',
-  schematic: 'A flat view of the same carrier parts and nets.',
+  schematic: 'A flat view of the parts and nets on the selected board.',
   download: 'The PCBWay zip: Gerbers, drill, BOM, CPL, and the weight image. PCBWay builds the board. It does not fabricate a custom ASIC.',
   legend: 'Each row is one placed part. Selecting a row or a chip highlights that part.',
   cost: 'A planning estimate you can edit. It is not a PCBWay quote.',
@@ -87,13 +88,14 @@ export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
   },
   {
     id: 'cast',
-    title: 'Casting a carrier board',
+    title: 'Casting a board',
     body: [
-      'A shortlist BaseModel, and a LoRA Adapter trained on it, do not fit in the carrier flash. Casting trains a compact character model from the Corpus text, freezes those weights to int4, and packages a carrier board for PCBWay.',
-      'The board is a 100 × 70 mm, 2-layer FR-4 carrier. U1 is an iCE40UP5K FPGA. U3 is a 16 Mbit SPI flash that holds the bitstream and the weight image. U2 is a USB UART. U4 makes 3.3 V. U5 makes the 1.2 V core rail. J1 is the USB-C connector.',
-      'PCBWay fabricates that board. It does not fabricate a custom ASIC. The viewer legend, the board and performance figures, and the cost calculator describe this carrier. The cost figures are a planning estimate, not a quote.',
-      'The harbor NPC example is a conversational model, not that carrier image. Mira and Pell talk with players and with each other from the harbor-lore Corpus. Training uses the conversation file in examples/harbor-npc. A served BaseModel, or a promoted Adapter, is what can hold that conversation. The USB carrier cannot, and it has no PCIe edge.',
-      'Hosting the game means putting that served model on cards in PCIe slots and adding cards until the rack can hold the concurrent conversations. The Models page rack panel counts cards, servers, and racks from figures you enter. Conversations per card stays at 1 until you replace it with a measurement. Armada does not build the PCIe card.',
+      'A shortlist BaseModel, and a LoRA Adapter trained on it, do not fit in the cast flash. Casting trains a compact character model from the Corpus text, freezes those weights to int4, and packages the board you choose for PCBWay.',
+      'The USB carrier is the default. It is a 100 × 70 mm, 2-layer FR-4 board. U1 is an iCE40UP5K FPGA. U3 is a 16 Mbit SPI flash that holds the bitstream and the weight image. U2 is a USB UART. U4 makes 3.3 V. U5 makes the 1.2 V core rail. J1 is the USB-C connector. That FPGA has no PCIe link.',
+      'The PCIe card is a low-profile half-length board, 167.65 × 68.90 mm, 4-layer FR-4, with a PCIe x1 edge. U1 is an XC7A35T with a PCIe Gen2 endpoint block. U2 is a 128 Mbit SPI flash. U3 makes the 1.0 V core rail. U4 makes 1.8 V. The slot supplies 3.3 V and 12 V. The package is a review skeleton. It does not include a PCIe endpoint bitstream.',
+      'PCBWay fabricates the chosen board. It does not fabricate a custom ASIC. The viewer legend, the board and performance figures, and the cost calculator describe that board. The cost figures are a planning estimate, not a quote.',
+      'The harbor NPC example is a conversational model, not a cast image. Mira and Pell talk with players and with each other from the harbor-lore Corpus. Training uses the conversation file in examples/harbor-npc. A served BaseModel, or a promoted Adapter, is what can hold that conversation. Neither the USB carrier nor the PCIe cast card holds that model.',
+      'Hosting the game means putting that served model on cards in PCIe slots and adding cards until the rack can hold the concurrent conversations. The Models page rack panel counts cards, servers, and racks from figures you enter. Conversations per card stays at 1 until you replace it with a measurement. The cast PCIe card is a review package for the compact character model. It is not the host card for that conversational model.',
     ],
   },
   {
@@ -128,7 +130,7 @@ export const TOUR_STEPS: TourStep[] = [
     path: '/corpora',
     target: 'nav-rail',
     title: 'The rail is the pipeline',
-    body: 'Read the menu from Corpora to Runs. That order is how Armada moves from domain text to a finished run. Knowledge, at the end, explains the models and the carrier board.',
+    body: 'Read the menu from Corpora to Runs. That order is how Armada moves from domain text to a finished run. Knowledge, at the end, explains the models and the board cast.',
   },
   {
     id: 'corpora',
@@ -156,7 +158,7 @@ export const TOUR_STEPS: TourStep[] = [
     path: '/models',
     target: 'cast-panel',
     title: 'Cast a Corpus to a board',
-    body: 'Casting trains a small character model from a Corpus, freezes it to int4, and builds a PCBWay carrier package. The legend names each chip. The calculator is an estimate, not a quote.',
+    body: 'Choose a USB carrier or a PCIe card. Casting trains a small character model from a Corpus, freezes it to int4, and builds the PCBWay package for that board. The legend names each chip. The calculator is an estimate, not a quote.',
   },
   {
     id: 'agents',
@@ -184,7 +186,7 @@ export const TOUR_STEPS: TourStep[] = [
     path: '/knowledge',
     target: 'page-knowledge',
     title: 'Knowledge explains the technology',
-    body: 'This page covers Corpora, BaseModels, bindings, adapters, and the carrier-board cast. Use it whenever a term on another page is unclear.',
+    body: 'This page covers Corpora, BaseModels, bindings, adapters, and the board cast. Use it whenever a term on another page is unclear.',
   },
   {
     id: 'replay',

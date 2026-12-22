@@ -1,5 +1,5 @@
 /**
- * Three.js view of one cast: the carrier board, the weight die, or the schematic.
+ * Three.js view of one cast: the selected board, the weight die, or the schematic.
  *
  * Rendered on the Models page. The canvas shortens below 520px of width so the cast
  * controls stay on screen with the shortlist table.
@@ -8,7 +8,14 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
-import { castSceneColors, weightTone, type CastTheme, type CastViewName } from '../lib/castView';
+import {
+  boardCameraPosition,
+  castSceneColors,
+  schematicHalfHeight,
+  weightTone,
+  type CastTheme,
+  type CastViewName,
+} from '../lib/castView';
 
 export interface CastPart {
   ref: string;
@@ -76,10 +83,10 @@ export function CastView({
     scene.background = new THREE.Color(colors.ground);
     const camera =
       view === 'schematic'
-        ? schematicCamera(width, height)
-        : new THREE.PerspectiveCamera(38, width / height, 0.1, 500);
+        ? schematicCamera(width, height, schematic.board_mm)
+        : new THREE.PerspectiveCamera(38, width / height, 0.1, 800);
     if (view === 'die') camera.position.set(24, 30, 34);
-    else if (view === 'board') camera.position.set(48, 62, 78);
+    else if (view === 'board') camera.position.set(...boardCameraPosition(schematic.board_mm));
     if (view === 'schematic') camera.up.set(0, 0, -1);
     camera.lookAt(0, 0, 0);
 
@@ -156,8 +163,12 @@ export function CastView({
   return <div ref={host} className="cast-canvas" />;
 }
 
-function schematicCamera(width: number, height: number): THREE.OrthographicCamera {
-  const halfH = 46;
+function schematicCamera(
+  width: number,
+  height: number,
+  boardMm: readonly [number, number],
+): THREE.OrthographicCamera {
+  const halfH = schematicHalfHeight(boardMm, width, height);
   const halfW = halfH * (width / height);
   const camera = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 200);
   camera.position.set(0, 80, 0);

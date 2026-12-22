@@ -1,5 +1,5 @@
 /**
- * Knowledge — the operator explanation of Armada's models and the carrier-board cast.
+ * Knowledge — the operator explanation of Armada's models and the board cast.
  *
  * A reference page, not a pipeline stage. The six pipeline destinations stay in their
  * teaching order; this page sits after them.
@@ -14,7 +14,7 @@ export function KnowledgePage() {
       <PageHeader title="Knowledge" />
       <p className="text-body" style={{ color: 'var(--fg-muted)', maxWidth: '72ch' }}>
         Armada specializes a small language model for a domain, then pairs that model with an
-        agent. The sections below explain the models, the carrier-board cast, and the limits of
+        agent. The sections below explain the models, the board cast, and the limits of
         this build.
       </p>
       <div className="knowledge-grid">

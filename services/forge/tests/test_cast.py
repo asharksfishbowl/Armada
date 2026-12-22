@@ -78,7 +78,9 @@ def test_posted_text_cast_is_stored_and_downloadable(tmp_path, monkeypatch) -> N
     assert created["source"]["kind"] == "text"
     assert "weights" not in created["model"]
     assert "does not fabricate a custom ASIC" in created["limitation"]
+    assert created["board_type"] == "usb-carrier"
     assert created["board"]["layers"] == 2
+    assert created["board"]["width_mm"] == 100.0
     assert created["performance"]["fpga_logic_cells"] == 5280
     assert created["performance"]["flash_bits"] == 16 * 1024 * 1024
     assert created["performance"]["rom_bits"] == created["model"]["rom_bits"]
@@ -113,3 +115,87 @@ def test_gerber_set_and_assembly_tables_are_complete() -> None:
     assert fpga["mpn"] == "ICE40UP5K-SG48I"
     assert "5,280 logic cells" in fpga["specs"]
     assert "not a quote" in cost_defaults()["note"]
+
+
+def test_pcie_card_package_uses_the_x1_outline_and_artix_fpga() -> None:
+    from armada_forge.cast.pcie import bom_csv as pcie_bom
+    from armada_forge.cast.pcie import gerber_files as pcie_gerbers
+    from armada_forge.cast.pcie import schematic as pcie_schematic
+
+    model = train_and_harden(CORPUS, steps=40, seed=3)
+    payload = build_zip(model, {"kind": "corpus", "name": "galley"}, "pcie-card")
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        names = set(archive.namelist())
+        order = archive.read("PCBWay-ORDER.txt").decode()
+        outline = archive.read(f"gerbers/{model['name']}.GKO").decode()
+    assert f"gerbers/{model['name']}.G1" in names
+    assert f"gerbers/{model['name']}.G2" in names
+    assert "PCIe x1" in order
+    assert "does not contain a PCIe endpoint bitstream" in order
+    assert "does not fabricate a custom ASIC" in order
+    assert "M02*" in outline
+    files = pcie_gerbers("cast-pcie")
+    assert "cast-pcie.G1" in files and "cast-pcie.TXT" in files
+    assert "XC7A35T-1CSG324C" in pcie_bom()
+    assert "ICE40UP5K" not in pcie_bom()
+    drawing = pcie_schematic()
+    assert drawing["board_mm"] == [167.65, 68.90]
+    fpga = next(part for part in drawing["parts"] if part["ref"] == "U1")
+    assert fpga["mpn"] == "XC7A35T-1CSG324C"
+
+
+def test_pcie_cast_is_stored_and_an_unknown_board_is_rejected(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("ARMADA_CASTS_ROOT", str(tmp_path))
+    from fastapi import HTTPException
+
+    from armada_forge.cast.routes import CastRequest, create_cast, list_cast_boards
+
+    boards = {item["board_type"] for item in list_cast_boards()}
+    assert boards == {"usb-carrier", "pcie-card"}
+    created = create_cast(CastRequest(text=CORPUS, steps=40, board_type="pcie-card"))
+    assert created["board_type"] == "pcie-card"
+    assert created["board"]["layers"] == 4
+    assert created["board"]["width_mm"] == 167.65
+    assert created["performance"]["fpga_logic_cells"] == 33280
+    assert created["performance"]["flash_bits"] == 128 * 1024 * 1024
+    assert created["performance"]["fpga_spram_kbits"] == 0
+    assert "PCIe bitstream" in created["limitation"]
+    assert created["schematic"]["board_mm"] == [167.65, 68.90]
+    try:
+        create_cast(CastRequest(text=CORPUS, steps=40, board_type="mxm"))
+    except HTTPException as exc:
+        assert exc.status_code == 400
+        assert "pcie-card" in str(exc.detail)
+    else:
+        raise AssertionError("an unknown board type must not produce a cast")
+
+
+def test_a_cast_saved_without_a_board_type_loads_as_the_usb_carrier(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("ARMADA_CASTS_ROOT", str(tmp_path))
+    from armada_forge.cast.board import schematic
+    from armada_forge.cast.routes import get_cast
+
+    cast_id = "legacy-cast"
+    folder = tmp_path / cast_id
+    folder.mkdir()
+    record = {
+        "cast_id": cast_id,
+        "name": "cast-legacy",
+        "source": {"kind": "text", "name": "pasted"},
+        "model": {
+            "name": "cast-legacy",
+            "architecture": {"context": 8, "embed": 8, "hidden": 24, "vocab": 20},
+            "steps": 40,
+            "final_loss": 1.2,
+            "parameter_count": 10,
+            "rom_bits": 40,
+            "hardened_sample": "The galley keeps",
+        },
+        "schematic": schematic(),
+        "weight_preview": [1, -2],
+    }
+    (folder / "cast.json").write_text(json.dumps(record), encoding="utf-8")
+    loaded = get_cast(cast_id)
+    assert loaded["board_type"] == "usb-carrier"
+    assert loaded["board"]["layers"] == 2
+    assert loaded["performance"]["fpga_logic_cells"] == 5280

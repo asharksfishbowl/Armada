@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { castPackagePath, castSceneColors, estimateCastCost, weightTone } from '../lib/castView';
+import {
+  boardCameraPosition,
+  castPackagePath,
+  castSceneColors,
+  estimateCastCost,
+  fpgaSpecLine,
+  schematicHalfHeight,
+  weightTone,
+} from '../lib/castView';
 
 test('the PCBWay download stays on the same-origin forge prefix', () => {
   assert.equal(castPackagePath('abc/def'), '/forge/casts/abc%2Fdef/package');
@@ -52,4 +60,24 @@ test('the cost estimate scales parts and fabrication with board count', () => {
   assert.equal(five.assemblyUsd, 40);
   assert.equal(five.totalUsd, 99.5);
   assert.equal(five.perBoardUsd, 19.9);
+});
+
+test('the PCIe card camera pulls back and the FPGA line drops missing single-port RAM', () => {
+  assert.deepEqual(boardCameraPosition([100, 70]), [48, 62, 78]);
+  const [x, y, z] = boardCameraPosition([167.65, 68.9]);
+  assert.ok(x > 48 && y > 62 && z > 78);
+  const usb = schematicHalfHeight([100, 70], 640, 320);
+  const pcieWide = schematicHalfHeight([167.65, 68.9], 640, 320);
+  const pcieNarrow = schematicHalfHeight([167.65, 68.9], 390, 240);
+  assert.ok(usb >= 46);
+  assert.ok(pcieWide > 50);
+  assert.ok(pcieNarrow > pcieWide);
+  assert.match(
+    fpgaSpecLine({ fpga_logic_cells: 5280, fpga_ebr_kbits: 120, fpga_spram_kbits: 1024 }),
+    /5,?280 logic cells, 120 Kbit block RAM, 1,?024 Kbit single-port RAM/,
+  );
+  assert.match(
+    fpgaSpecLine({ fpga_logic_cells: 33280, fpga_ebr_kbits: 1800, fpga_spram_kbits: 0 }),
+    /33,?280 logic cells, 1,?800 Kbit block RAM$/,
+  );
 });

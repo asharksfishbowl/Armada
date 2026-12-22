@@ -54,6 +54,39 @@ export function castPackagePath(castId: string): string {
   return `/forge/casts/${encodeURIComponent(castId)}/package`;
 }
 
+/** Pull the board camera back so a longer PCIe card stays in frame. */
+export function boardCameraPosition(boardMm: readonly [number, number]): [number, number, number] {
+  const scale = Math.max(boardMm[0], boardMm[1], 100) / 100;
+  return [48 * scale, 62 * scale, 78 * scale];
+}
+
+/**
+ * Orthographic half-height that keeps the whole board on screen, including a narrow canvas.
+ * The USB carrier keeps the earlier framing of about 46.
+ */
+export function schematicHalfHeight(
+  boardMm: readonly [number, number],
+  width: number,
+  height: number,
+): number {
+  const aspect = width / Math.max(height, 1);
+  return Math.max(boardMm[1] * 0.66, (boardMm[0] * 0.66) / aspect);
+}
+
+/** FPGA line for the selected board. The PCIe part has no single-port RAM figure. */
+export function fpgaSpecLine(performance: {
+  fpga_logic_cells: number;
+  fpga_ebr_kbits: number;
+  fpga_spram_kbits: number;
+}): string {
+  const cells = `${performance.fpga_logic_cells.toLocaleString()} logic cells`;
+  const block = `${performance.fpga_ebr_kbits.toLocaleString()} Kbit block RAM`;
+  if (performance.fpga_spram_kbits > 0) {
+    return `${cells}, ${block}, ${performance.fpga_spram_kbits.toLocaleString()} Kbit single-port RAM`;
+  }
+  return `${cells}, ${block}`;
+}
+
 /** int4 weights run from -7 to 7. The die paints them on a blue ramp, not as a status. */
 export function weightTone(value: number, theme: CastTheme = 'dark'): string {
   const clamped = Math.max(-7, Math.min(7, Math.round(value)));

@@ -55,7 +55,7 @@ cd Armada
 docker compose up
 ```
 
-Dashboard at <http://localhost:3000>. On Corpora, upload a document or add another source and ingest it: that ingest builds the vector database. Open the corpus and choose Map to see each chunk as a point in that embedding space. The harbor NPC example is in `examples/harbor-npc`: upload those documents to `harbor-lore`, ingest them, and train from `conversations.jsonl`. On Training, upload a JSONL dataset and launch a named run. A CPU smoke run cannot be promoted. The conversational model is served on the host. The USB carrier cannot hold it. The Models page rack panel estimates how many PCIe cards, servers, and racks a measured card would need. The Knowledge menu explains the models and the carrier board. Tutorial spotlights the pipeline. Full walkthrough: **[Getting Started](docs/getting-started.md)**.
+Dashboard at <http://localhost:3000>. On Corpora, upload a document or add another source and ingest it: that ingest builds the vector database. Open the corpus and choose Map to see each chunk as a point in that embedding space. The harbor NPC example is in `examples/harbor-npc`: upload those documents to `harbor-lore`, ingest them, and train from `conversations.jsonl`. On Training, upload a JSONL dataset and launch a named run. A CPU smoke run cannot be promoted. On Models, cast a Corpus to a USB carrier or a PCIe card. The conversational model is served on the host. Neither cast board holds that model. The USB carrier has no PCIe edge. The PCIe card package is a review skeleton and does not include a PCIe bitstream. The Models page rack panel estimates how many host PCIe cards, servers, and racks a measured card would need. The Knowledge menu explains the models and the board cast. Tutorial spotlights the pipeline. Full walkthrough: **[Getting Started](docs/getting-started.md)**.
 
 Requirements: Docker with Compose v2, **CPU only**, ~20 GB disk, 8 GB RAM minimum. The forge image installs `torch==2.5.1+cpu` and pins `accelerate==1.15.0`, the last accelerate release that accepts that torch. A newer accelerate asks for torch 2.6 or later, and an unpinned install then replaces the CPU wheel with a CUDA build.
 
@@ -71,7 +71,7 @@ Five services under one `docker-compose.yml`. No service requires a GPU to start
 |---|---|---|
 | `armada-daemon` | TypeScript | Gateway (HTTP + WS on one port), plugin kernel, agent loop, tool dispatch, sandboxing, team orchestration, event log |
 | `armada-forge` | Python | Corpus ingestion, chunking, embedding, dataset construction, training dispatch, model registry, evaluation |
-| `armada-dashboard` | React | Corpora, the vector-database map, named training runs, adapters, agents, teams, live run inspection, and a Knowledge page for the model and carrier-board technology |
+| `armada-dashboard` | React | Corpora, the vector-database map, named training runs, adapters, agents, teams, live run inspection, and a Knowledge page for the model and board-cast technology |
 | `armada-db` | Postgres + pgvector | Relational state and vector index in one store |
 | `armada-models` | Ollama | OpenAI-compatible inference for all registered ModelBindings |
 
@@ -86,7 +86,7 @@ Prior art: the micro-kernel plugin decomposition and append-only event log come 
 | **Corpus** | Named collection of ingested sources, chunked and embedded. Carries knowledge. |
 | **BaseModel** | Entry in the curated shortlist (`config/base-models.yaml`). |
 | **Adapter** | LoRA adapter from a training run, attached to one BaseModel. Carries behavior. |
-| **Cast** | Board-scale character model trained from a Corpus, hardened to int4, and packaged for a PCBWay carrier board. The BaseModel itself is not the silicon image. |
+| **Cast** | Board-scale character model trained from a Corpus, hardened to int4, and packaged for a PCBWay USB carrier or PCIe card. The BaseModel itself is not the silicon image. |
 | **ModelBinding** | Resolved (BaseModel, Adapter-or-none) pair, registered under a unique tag. |
 | **Agent** | Declarative binding of persona + ModelBinding + tool grants + optional Corpus. |
 | **Team** | One manager agent, one or more workers, plus delegation limits. |
@@ -108,7 +108,7 @@ These hold across every spec. Changing one changes all of them.
 6. **Every Run terminates.** Four budgets plus a no-progress detector.
 7. **Zero external spend on the default path.**
 
-Casting a Corpus from the Models page writes a PCBWay zip under the forge data volume. The zip is a carrier-board order: Gerbers, drill, BOM, CPL, and the int4 weight image. The viewer lists each chip, highlights the selected part, and shows board specs, model performance, and a planning cost estimate. PCBWay builds that board. It does not fabricate a custom ASIC, and a shortlist BaseModel does not fit the carrier ROM. The cost figures are estimates, not a PCBWay quote.
+Casting a Corpus from the Models page writes a PCBWay zip under the forge data volume. Choose the USB carrier or the PCIe card. The zip is a board order: Gerbers, drill, BOM, CPL, and the int4 weight image. The viewer lists each chip, highlights the selected part, and shows board specs, model performance, and a planning cost estimate. PCBWay builds that board. It does not fabricate a custom ASIC, and a shortlist BaseModel does not fit the cast ROM. The PCIe package does not include a PCIe bitstream. The cost figures are estimates, not a PCBWay quote.
 
 ---
 

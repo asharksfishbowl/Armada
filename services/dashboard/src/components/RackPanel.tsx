@@ -1,7 +1,7 @@
 /**
  * Planning panel for hosting a conversational model on PCIe cards.
  *
- * The USB carrier on this page cannot run that model. This panel sizes a rack from
+ * The cast boards on this page cannot run that model. This panel sizes a rack from
  * figures the operator enters. It is not a hardware order and not a measured benchmark.
  */
 
@@ -40,9 +40,11 @@ export function RackPanel({ models }: { models: BaseModelRow[] }) {
       </h2>
       <p className="text-body-sm" style={{ color: 'var(--fg-muted)', margin: '0 0 var(--space-3)' }}>
         A game NPC talks through a served BaseModel, and through a promoted Adapter once a
-        quality run has passed evaluation. That model does not fit the USB carrier flash.
-        The carrier has no PCIe edge. A rack host puts the served model on cards in PCIe
-        slots. Armada does not build those cards and has not measured their throughput.
+        quality run has passed evaluation. That model does not fit the cast flash on the
+        USB carrier or on the PCIe card. The USB carrier has no PCIe edge. The PCIe cast
+        package is a review skeleton for the compact character model, and it does not
+        include a PCIe bitstream. A rack host puts the served model on cards in PCIe
+        slots. Armada has not measured those host cards.
         Enter the card you will use. Conversations per card stays at 1 until you replace it
         with a measurement. Model memory starts from the shortlist host floor.
       </p>

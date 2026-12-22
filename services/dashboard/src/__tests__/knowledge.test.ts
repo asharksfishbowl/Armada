@@ -16,6 +16,9 @@ test('the knowledge page explains models and the carrier cast', () => {
   assert.match(text, /named run/);
   assert.match(text, /harbor-lore/);
   assert.match(text, /PCIe/);
+  assert.match(text, /XC7A35T/);
+  assert.match(text, /does not include a PCIe endpoint bitstream/);
+  assert.doesNotMatch(text, /Armada does not build the PCIe card/);
   assert.doesNotMatch(text, /not part of this dashboard build/);
 });
 

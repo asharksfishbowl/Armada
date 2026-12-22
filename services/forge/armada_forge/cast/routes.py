@@ -2,8 +2,10 @@
 
 THE BASE MODEL IS NOT THE SILICON IMAGE. A shortlist BaseModel, and the LoRA Adapter
 trained on it, are far larger than the carrier flash. Casting trains a compact character
-model from the Corpus text, hardens those weights to int4, and packages the carrier board
-for PCBWay. PCBWay fabricates that board. It does not fabricate an ASIC.
+model from the Corpus text, hardens those weights to int4, and packages the chosen board
+for PCBWay. PCBWay fabricates that board. It does not fabricate an ASIC. The USB carrier
+is the default. A PCIe card is a separate board: the iCE40 on the USB carrier has no PCIe
+link, and the PCIe package does not include a PCIe endpoint bitstream.
 """
 
 from __future__ import annotations
@@ -19,7 +21,16 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from armada_forge import db
-from armada_forge.cast.board import board_spec, cost_defaults, schematic
+from armada_forge.cast.boards import (
+    DEFAULT_BOARD,
+    board_spec,
+    cost_defaults,
+    known_board,
+    limitation,
+    list_boards,
+    performance_parts,
+    schematic,
+)
 from armada_forge.cast.model import train_and_harden
 from armada_forge.cast.package import build_zip
 
@@ -29,18 +40,13 @@ router = APIRouter()
 def casts_root() -> Path:
     return Path(os.environ.get("ARMADA_CASTS_ROOT", "/data/casts"))
 
-LIMITATION = (
-    "This cast is a board-scale character model trained from the Corpus text. "
-    "The BaseModel and any LoRA Adapter are not hardwired: they do not fit the carrier ROM. "
-    "PCBWay builds the carrier board and does not fabricate a custom ASIC."
-)
-
 
 class CastRequest(BaseModel):
     corpus_name: str | None = None
     adapter_id: str | None = None
     text: str | None = None
     steps: int = Field(default=1200, ge=40, le=1600)
+    board_type: str = DEFAULT_BOARD
 
 
 def _root() -> Path:
@@ -57,27 +63,35 @@ def _zip_path(cast_id: str) -> Path:
     return _root() / cast_id / "package.zip"
 
 
+def _board_type(record: dict[str, Any]) -> str:
+    value = str(record.get("board_type") or DEFAULT_BOARD)
+    return value if known_board(value) else DEFAULT_BOARD
+
+
 def _public(record: dict[str, Any]) -> dict[str, Any]:
     model = dict(record["model"])
     model.pop("weights", None)
+    board_type = _board_type(record)
     return {
         "cast_id": record["cast_id"],
         "name": record["name"],
         "source": record["source"],
-        "limitation": LIMITATION,
+        "board_type": board_type,
+        "limitation": limitation(board_type),
         "model": model,
-        "schematic": record["schematic"],
+        "schematic": record.get("schematic") or schematic(board_type),
         "weight_preview": record["weight_preview"],
-        "board": board_spec(),
-        "performance": _performance(model),
-        "cost_defaults": cost_defaults(),
+        "board": board_spec(board_type),
+        "performance": _performance(model, board_type),
+        "cost_defaults": cost_defaults(board_type),
     }
 
 
-def _performance(model: dict[str, Any]) -> dict[str, Any]:
+def _performance(model: dict[str, Any], board_type: str) -> dict[str, Any]:
     architecture = model.get("architecture") or {}
     rom_bits = int(model.get("rom_bits") or 0)
-    flash_bits = 16 * 1024 * 1024
+    parts = performance_parts(board_type)
+    flash_bits = int(parts["flash_bits"])
     return {
         "context": architecture.get("context"),
         "embed": architecture.get("embed"),
@@ -90,12 +104,12 @@ def _performance(model: dict[str, Any]) -> dict[str, Any]:
         "rom_bytes": (rom_bits + 7) // 8,
         "weight_bits": 4,
         "flash_bits": flash_bits,
-        "flash_bytes": flash_bits // 8,
+        "flash_bytes": parts["flash_bytes"],
         "flash_used_percent": round((rom_bits / flash_bits) * 100, 4) if flash_bits else 0,
-        "fpga_logic_cells": 5280,
-        "fpga_ebr_kbits": 120,
-        "fpga_spram_kbits": 1024,
-        "note": "These figures describe the board-scale character model and the carrier parts. They are not BaseModel throughput.",
+        "fpga_logic_cells": parts["fpga_logic_cells"],
+        "fpga_ebr_kbits": parts["fpga_ebr_kbits"],
+        "fpga_spram_kbits": parts["fpga_spram_kbits"],
+        "note": parts["note"],
     }
 
 
@@ -152,8 +166,18 @@ def _preview(model: dict[str, Any]) -> list[int]:
     return values[:256]
 
 
+@router.get("/casts/boards")
+def list_cast_boards() -> list[dict[str, Any]]:
+    return list_boards()
+
+
 @router.post("/casts")
 def create_cast(body: CastRequest) -> dict[str, Any]:
+    if not known_board(body.board_type):
+        raise HTTPException(
+            status_code=400,
+            detail="board_type must be usb-carrier or pcie-card.",
+        )
     text, source = _resolve(body)
     try:
         model = train_and_harden(text, steps=body.steps)
@@ -165,14 +189,15 @@ def create_cast(body: CastRequest) -> dict[str, Any]:
         "cast_id": cast_id,
         "name": model["name"],
         "source": source,
+        "board_type": body.board_type,
         "model": model,
-        "schematic": schematic(),
+        "schematic": schematic(body.board_type),
         "weight_preview": _preview(model),
     }
     folder = _root() / cast_id
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "cast.json").write_text(json.dumps(record), encoding="utf-8")
-    (folder / "package.zip").write_bytes(build_zip(model, source))
+    (folder / "package.zip").write_bytes(build_zip(model, source, body.board_type))
     return _public(record)
 
 
