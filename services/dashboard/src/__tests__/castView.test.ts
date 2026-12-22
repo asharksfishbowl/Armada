@@ -7,6 +7,8 @@ import {
   castSceneColors,
   estimateCastCost,
   fpgaSpecLine,
+  headerGrid,
+  packageShape,
   passiveDisplaySize,
   schematicHalfHeight,
   weightTone,
@@ -67,6 +69,22 @@ test('the cost estimate scales parts and fabrication with board count', () => {
   assert.equal(five.assemblyUsd, 40);
   assert.equal(five.totalUsd, 99.5);
   assert.equal(five.perBoardUsd, 19.9);
+});
+
+test('each cast package maps to the shape that package has on a board', () => {
+  assert.equal(packageShape('0603', 'C1'), 'chip');
+  assert.equal(packageShape('0603', 'D1'), 'led');
+  assert.equal(packageShape('SOIC-8', 'U3'), 'soic');
+  assert.equal(packageShape('SOP-8', 'U2'), 'soic');
+  assert.equal(packageShape('SOT-23-6', 'U6'), 'sot');
+  assert.equal(packageShape('QFN-48', 'U1'), 'qfn');
+  assert.equal(packageShape('CSG325', 'U1'), 'bga');
+  assert.equal(packageShape('USB-C', 'J1'), 'usb');
+  assert.equal(packageShape('Edge fingers', 'J1'), 'edge');
+  assert.equal(packageShape('2x7 2.54mm', 'J2'), 'header');
+  assert.equal(packageShape('4x4mm', 'L1'), 'inductor');
+  assert.deepEqual(headerGrid('1x6 2.54mm'), { rows: 1, cols: 6 });
+  assert.deepEqual(headerGrid('2x7 2.54mm'), { rows: 2, cols: 7 });
 });
 
 test('a passive stays large enough to see on the fitted board', () => {

@@ -88,6 +88,31 @@ export function fpgaSpecLine(performance: {
   return `${cells}, ${block}`;
 }
 
+export type PackageShape = 'chip' | 'led' | 'soic' | 'sot' | 'qfn' | 'bga' | 'usb' | 'edge' | 'header' | 'inductor' | 'block';
+
+/** Package outline the board viewer draws. The BOM keeps the manufacturer package name. */
+export function packageShape(pkg: string | undefined, ref: string): PackageShape {
+  const name = (pkg ?? '').toLowerCase();
+  if (ref.startsWith('D')) return 'led';
+  if (name === '0402' || name === '0603' || name === '0805') return 'chip';
+  if (name.includes('soic') || name.includes('sop')) return 'soic';
+  if (name.includes('sot')) return 'sot';
+  if (name.includes('qfn')) return 'qfn';
+  if (name.includes('csg') || name.includes('bga')) return 'bga';
+  if (name.includes('usb')) return 'usb';
+  if (name.includes('edge')) return 'edge';
+  if (name.includes('2.54')) return 'header';
+  if (ref.startsWith('L') || name.includes('4x4')) return 'inductor';
+  return 'block';
+}
+
+/** Header pin grid parsed from a package name such as 2x7 2.54mm. */
+export function headerGrid(pkg: string | undefined): { rows: number; cols: number } {
+  const match = /(\d+)x(\d+)/.exec(pkg ?? '');
+  if (!match) return { rows: 1, cols: 6 };
+  return { rows: Number(match[1]), cols: Number(match[2]) };
+}
+
 /** Viewer body for a passive. Placement files keep the real package size. */
 export function passiveDisplaySize(
   width: number,
