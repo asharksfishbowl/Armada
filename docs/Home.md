@@ -45,7 +45,7 @@ These are not defaults you can drift away from. They are load-bearing.
 
 **It costs nothing to run.** No step on the default path contacts a paid endpoint. A change that makes the default path require a key or a GPU is a regression, not a feature. See [Zero-Cost Operation](Zero-Cost-Operation.md).
 
-**CPU-only is the target.** No service may require a GPU to start. A GPU makes training better; it is never required for anything to work.
+**CPU-only is the target.** No service may require a GPU to start. A GPU makes training better; it is never required for anything to work. Forge installs the CPU build of torch and pins that build.
 
 **Single-operator, trusted-network, one host.** No authentication, no multi-tenancy, no hosted deployment. These are non-goals, not gaps. Do not expose Armada to an untrusted network.
 

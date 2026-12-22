@@ -2,8 +2,16 @@
 #
 # CPU-ONLY. Nothing here requires a GPU to install or import — "no GPU-required code path
 # in any service's default configuration" is a platform-wide non-goal, not a limitation.
-# The torch CPU wheel is selected explicitly in the Dockerfile via the CPU index URL;
-# installing the default wheel would pull ~2 GB of CUDA libraries that never execute.
+# torch==2.5.1+cpu is the CPU wheel from https://download.pytorch.org/whl/cpu. The PyPI
+# wheel of the same release depends on CUDA libraries this image can never execute.
+# Install with that index, or pip cannot find the +cpu build:
+#
+#   pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+#
+# accelerate is pinned because peft and trl accept any newer release, and accelerate
+# 1.16.0 requires torch>=2.6.0. Left unpinned, pip replaces the CPU wheel with the
+# current CUDA torch. huggingface-hub is pinned to 0.36.2 because transformers 4.48.0
+# requires huggingface-hub<1.0.
 #
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
@@ -24,13 +32,15 @@ pypdf==5.1.0
 # ALL PERMISSIVE. transformers, peft, trl, and datasets are Apache-2.0; torch is BSD-3.
 # Nothing here is GPL or AGPL, which the licensing section of CLAUDE.md forbids outright.
 #
-# STILL CPU-ONLY. None of these requires a GPU to install or import. The torch CPU wheel is
-# selected explicitly in the Dockerfile via the CPU index URL, and every one of these
-# resolves against it rather than pulling a CUDA build of its own.
+# STILL CPU-ONLY. None of these requires a GPU to install or import. torch, accelerate,
+# and huggingface-hub are pinned so a later release cannot pull a CUDA build of torch.
+torch==2.5.1+cpu
 transformers==4.48.0
 peft==0.14.0
 trl==0.13.0
 datasets==3.2.0
+accelerate==1.15.0
+huggingface-hub==0.36.2
 
 # NOT INSTALLED HERE, AND DELIBERATELY: llama.cpp's `convert_hf_to_gguf.py` and
 # `llama-quantize`, which R31 uses on promotion to merge, convert, and quantize. They are

@@ -124,7 +124,13 @@ jobs:
         working-directory: services/forge
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
+          # CPU wheel, same pin as the forge image. The default PyPI torch is a CUDA build,
+          # and an unpinned resolve replaces torch 2.5.1 because accelerate 1.16 requires
+          # torch>=2.6. The smoke job then downloads that CUDA stack while building forge.
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+            -r requirements.txt -r requirements-dev.txt
+          python -c "import torch; assert torch.version.cuda is None, torch.__version__"
           pytest -m "not integration"
 
   # ───────────────────────────────────────────────────────────────────────────

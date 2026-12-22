@@ -139,7 +139,7 @@ the pipeline when a task first needs one.
 | Area | Decision | Forced by |
 |---|---|---|
 | `armada-forge` | Python 3.12, FastAPI + uvicorn, psycopg 3 with a connection pool | Phase 0/1 |
-| Embedding | `sentence-transformers`, CPU torch wheel, weights baked into the image, `HF_HUB_OFFLINE=1` | Phase 1 (roadmap F7) |
+| Embedding | `sentence-transformers`, CPU torch wheel `2.5.1+cpu`, `accelerate` pinned to `1.15.0`, weights baked into the image, `HF_HUB_OFFLINE=1` | Phase 1 (roadmap F7) |
 | `armada-daemon` | Node 22, TypeScript strict, `node:http` (no framework yet), `pg` | Phase 0 |
 | `armada-db` | `pgvector/pgvector:pg16`; `gen_random_uuid()` from core, not `uuid-ossp` | Phase 0 |
 | Migrations | Plain SQL under `db/migrations/`, applied by `db/apply-migrations.sh`, tracked in `schema_migrations` | Phase 0 |

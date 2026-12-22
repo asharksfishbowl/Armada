@@ -2,9 +2,10 @@
 #
 # SEPARATE FROM requirements.txt ON PURPOSE. That file is what the Dockerfile installs, and
 # it is runtime-only — a test runner has no business in a shipped image. Install these
-# locally with:
+# locally with the CPU torch index, because requirements.txt pins torch==2.5.1+cpu:
 #
-#   pip install -r requirements.txt -r requirements-dev.txt
+#   pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+#     -r requirements.txt -r requirements-dev.txt
 #
 # Rule 9: a phase with no tests is not done. `pytest` from services/forge must exit
 # non-zero on failure, which is what makes every test below it meaningful.

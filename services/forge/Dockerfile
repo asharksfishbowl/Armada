@@ -32,13 +32,18 @@ RUN apt-get update \
 WORKDIR /app
 
 # The CPU torch wheel, explicitly. sentence-transformers pulls torch transitively, and the
-# default wheel carries ~2 GB of CUDA libraries this image can never execute.
+# default wheel carries CUDA libraries this image can never execute. requirements.txt pins
+# torch==2.5.1+cpu and accelerate==1.15.0: accelerate 1.16.0 requires torch>=2.6.0, and an
+# unpinned install replaces this wheel with the current CUDA build.
 RUN pip install --no-cache-dir \
     --index-url https://download.pytorch.org/whl/cpu \
     torch==2.5.1
 
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir \
+    --extra-index-url https://download.pytorch.org/whl/cpu \
+    -r requirements.txt \
+    && python -c "import torch; assert torch.version.cuda is None, torch.__version__; assert torch.__version__.startswith('2.5.1'), torch.__version__"
 
 # Non-root. Nothing in forge needs elevated privileges — it talks to Postgres and, from
 # the registry phase, to armada-models over HTTP.

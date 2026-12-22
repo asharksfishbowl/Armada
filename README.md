@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/asharksfishbowl/Armada/actions/workflows/ci.yml/badge.svg)](https://github.com/asharksfishbowl/Armada/actions/workflows/ci.yml)
 
-Self-hosted platform for producing domain-specialized small language models and pairing each one with a purpose-built, tool-using agent.
+Self-hosted platform for producing domain-specialized small language models and pairing each one with a purpose-built, tool-using agent. The default path is CPU-only. Forge installs the CPU build of torch and keeps that build pinned.
 
 Specialization arrives through two independent channels: a **retrieval corpus** carries domain *knowledge*, and an optional **LoRA adapter** carries domain *behavior*. Agents compose into **teams** where a manager delegates to specialist workers.
 
@@ -57,7 +57,7 @@ docker compose up
 
 Dashboard at <http://localhost:3000>. The Knowledge menu explains the models and the carrier board. Tutorial spotlights the pipeline. Full walkthrough: **[Getting Started](docs/getting-started.md)**.
 
-Requirements: Docker with Compose v2, **CPU only**, ~20 GB disk, 8 GB RAM minimum.
+Requirements: Docker with Compose v2, **CPU only**, ~20 GB disk, 8 GB RAM minimum. The forge image installs `torch==2.5.1+cpu` and pins `accelerate==1.15.0`, the last accelerate release that accepts that torch. A newer accelerate asks for torch 2.6 or later, and an unpinned install then replaces the CPU wheel with a CUDA build.
 
 > **Armada is single-operator, trusted-network, one host.** No authentication, no multi-tenancy, no hosted deployment. Those are platform-wide non-goals, not missing features. Do not expose it to an untrusted network.
 

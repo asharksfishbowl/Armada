@@ -10,7 +10,8 @@ missing features. Do not expose it to an untrusted network.
 
 - Docker with Compose v2
 - **CPU only.** No GPU is required by any service. If you have one, see
-  [Adding a GPU](#adding-a-gpu).
+  [Adding a GPU](#adding-a-gpu). The forge image installs the CPU build of torch
+  (`torch==2.5.1+cpu`) and pins `accelerate==1.15.0`, which keeps that CPU build in place.
 - **~20 GB free disk.** Roughly 10 GB of that is the base-model pull described below.
 - **8 GB RAM minimum**, 16 GB comfortable. The largest shipped shortlist entries declare
   `min_ram_gb: 6`.
