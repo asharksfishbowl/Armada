@@ -10,8 +10,9 @@
 #
 # accelerate is pinned because peft and trl accept any newer release, and accelerate
 # 1.16.0 requires torch>=2.6.0. Left unpinned, pip replaces the CPU wheel with the
-# current CUDA torch. huggingface-hub is pinned to 0.36.2 because transformers 4.48.0
-# requires huggingface-hub<1.0.
+# current CUDA torch. huggingface-hub is pinned to 0.36.2 because transformers 4.51.3
+# requires huggingface-hub<1.0. transformers 4.51 is the first release that loads the
+# Qwen3 smoke model; 4.48 rejects `model_type: qwen3` before the first training step.
 #
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
@@ -35,7 +36,7 @@ pypdf==5.1.0
 # STILL CPU-ONLY. None of these requires a GPU to install or import. torch, accelerate,
 # and huggingface-hub are pinned so a later release cannot pull a CUDA build of torch.
 torch==2.5.1+cpu
-transformers==4.48.0
+transformers==4.51.3
 peft==0.14.0
 trl==0.13.0
 datasets==3.2.0

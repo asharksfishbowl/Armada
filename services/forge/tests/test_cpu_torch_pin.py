@@ -30,6 +30,8 @@ def test_requirements_pin_the_cpu_torch_wheel() -> None:
     assert "torch==2.5.1+cpu" in lines
     assert "accelerate==1.15.0" in lines
     assert "huggingface-hub==0.36.2" in lines
+    # 4.48 cannot load Qwen3, which is the only model a CPU smoke run can train.
+    assert "transformers==4.51.3" in lines
 
 
 def test_dockerfile_installs_requirements_from_the_cpu_index() -> None:

@@ -38,7 +38,7 @@ def configure(gate_factory: Callable[[], Any], eval_mode: str) -> None:
 def _adapter_or_404(adapter_id: str) -> dict[str, Any]:
     row = db.query_one(
         """
-        SELECT a.*, tr.run_kind, tr.backend, tr.dataset_id
+        SELECT a.*, tr.run_kind, tr.backend, tr.dataset_id, tr.config AS run_config
           FROM adapters a
           JOIN training_runs tr ON tr.training_run_id = a.training_run_id
          WHERE a.adapter_id = %s
@@ -47,17 +47,22 @@ def _adapter_or_404(adapter_id: str) -> dict[str, Any]:
     )
     if row is None:
         raise HTTPException(status_code=404, detail=f"no Adapter with adapter_id {adapter_id}")
+    from armada_forge.training.runs import operator_name
+
+    row["name"] = operator_name(row.get("run_config"))
     return row
 
 
 @router.get("/adapters")
 def list_adapters(limit: int = 200) -> list[dict[str, Any]]:
     """Build-plan Req 22 — the ModelsPage adapter table's source."""
-    return db.query(
+    from armada_forge.training.runs import operator_name
+
+    rows = db.query(
         """
         SELECT a.adapter_id, a.training_run_id, a.base_model_id, a.corpus_name, a.version,
                a.status, a.artifact_path, a.error, a.created_at,
-               tr.run_kind, tr.backend,
+               tr.run_kind, tr.backend, tr.config AS run_config,
                e.evaluation_id, e.mode AS eval_mode, e.completed AS eval_completed,
                e.passed AS eval_passed
           FROM adapters a
@@ -73,6 +78,9 @@ def list_adapters(limit: int = 200) -> list[dict[str, Any]]:
         """,
         (max(1, min(limit, 500)),),
     )
+    for row in rows:
+        row["name"] = operator_name(row.get("run_config"))
+    return rows
 
 
 @router.get("/adapters/{adapter_id}")

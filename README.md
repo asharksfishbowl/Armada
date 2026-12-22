@@ -55,7 +55,7 @@ cd Armada
 docker compose up
 ```
 
-Dashboard at <http://localhost:3000>. The Knowledge menu explains the models and the carrier board. Tutorial spotlights the pipeline. Full walkthrough: **[Getting Started](docs/getting-started.md)**.
+Dashboard at <http://localhost:3000>. On Corpora, upload a document or add another source and ingest it: that ingest builds the vector database. On Training, upload a JSONL dataset and launch a named run. A CPU smoke run cannot be promoted. The Knowledge menu explains the models and the carrier board. Tutorial spotlights the pipeline. Full walkthrough: **[Getting Started](docs/getting-started.md)**.
 
 Requirements: Docker with Compose v2, **CPU only**, ~20 GB disk, 8 GB RAM minimum. The forge image installs `torch==2.5.1+cpu` and pins `accelerate==1.15.0`, the last accelerate release that accepts that torch. A newer accelerate asks for torch 2.6 or later, and an unpinned install then replaces the CPU wheel with a CUDA build.
 
@@ -71,7 +71,7 @@ Five services under one `docker-compose.yml`. No service requires a GPU to start
 |---|---|---|
 | `armada-daemon` | TypeScript | Gateway (HTTP + WS on one port), plugin kernel, agent loop, tool dispatch, sandboxing, team orchestration, event log |
 | `armada-forge` | Python | Corpus ingestion, chunking, embedding, dataset construction, training dispatch, model registry, evaluation |
-| `armada-dashboard` | React | Corpora, training runs, agents, teams, live run inspection, and a Knowledge page for the model and carrier-board technology |
+| `armada-dashboard` | React | Corpora and the vector database, named training runs, adapters, agents, teams, live run inspection, and a Knowledge page for the model and carrier-board technology |
 | `armada-db` | Postgres + pgvector | Relational state and vector index in one store |
 | `armada-models` | Ollama | OpenAI-compatible inference for all registered ModelBindings |
 

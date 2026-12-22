@@ -322,7 +322,10 @@ class LocalTrainingBackend(TrainingBackend):
                 output_dir=str(job.output_dir),
                 max_steps=job.config.max_steps,
                 per_device_train_batch_size=job.config.batch_size,
-                max_length=job.config.max_seq_len,
+                # trl 0.13, the version this image pins, names the sequence cap
+                # `max_seq_length`. `max_length` is the later spelling and raises
+                # before the first step, which made every local run fail at launch.
+                max_seq_length=job.config.max_seq_len,
                 learning_rate=job.config.learning_rate,
                 logging_steps=1,
                 save_strategy="no",

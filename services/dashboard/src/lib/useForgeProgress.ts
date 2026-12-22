@@ -38,11 +38,13 @@ export interface ForgeProgress {
   ingestion: Record<string, JobProgress>;
   /** Materialization progress keyed by binding `tag` (build-plan Requirements 10-14). */
   materialization: Record<string, JobProgress>;
+  /** Training progress keyed by `training_run_id`. */
+  training: Record<string, JobProgress>;
   /** False while the socket is not open. Callers must not render live chrome when false. */
   connected: boolean;
 }
 
-const EMPTY: ForgeProgress = { ingestion: {}, materialization: {}, connected: false };
+const EMPTY: ForgeProgress = { ingestion: {}, materialization: {}, training: {}, connected: false };
 
 function numberOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -107,6 +109,26 @@ export function useForgeProgress(): ForgeProgress {
         return;
       }
 
+      if (frame.channel === 'job' && frame.job_kind === 'training') {
+        const runId = stringOrNull(frame.job_id);
+        if (!runId) return;
+        setState((prev) => ({
+          ...prev,
+          training: {
+            ...prev.training,
+            [runId]: {
+              status: String(frame.status ?? 'running'),
+              completed: numberOrNull(frame.progress),
+              total: numberOrNull(frame.total),
+              detail: stringOrNull(frame.message),
+              error: stringOrNull(frame.error),
+              lastUpdate: now,
+            },
+          },
+        }));
+        return;
+      }
+
       if (frame.channel === 'job' && frame.job_kind === 'materialization') {
         const tag = stringOrNull(frame.tag);
         if (!tag) return;
@@ -153,5 +175,5 @@ export function progressFraction(job: JobProgress | undefined): number | null {
 /** Requirement 13 — motion belongs to a running entity and stops within 200ms of terminal. */
 export function isJobRunning(job: JobProgress | undefined): boolean {
   if (!job) return false;
-  return job.status === 'running' || job.status === 'materializing';
+  return job.status === 'running' || job.status === 'materializing' || job.status === 'queued';
 }

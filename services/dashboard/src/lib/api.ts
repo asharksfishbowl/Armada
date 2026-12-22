@@ -80,9 +80,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       (body as { detail?: unknown; error?: unknown } | null)?.detail ??
       (body as { error?: unknown } | null)?.error ??
       response.statusText;
-    throw new ApiError(response.status, body, `${response.status} ${String(detail)}`);
+    throw new ApiError(response.status, body, `${response.status} ${detailMessage(detail)}`);
   }
   return body as T;
+}
+
+function detailMessage(detail: unknown): string {
+  if (typeof detail === 'string') return detail;
+  if (detail && typeof detail === 'object' && Array.isArray((detail as { problems?: unknown }).problems)) {
+    return (detail as { problems: unknown[] }).problems.map(String).join('; ');
+  }
+  try {
+    return JSON.stringify(detail);
+  } catch {
+    return String(detail);
+  }
 }
 
 const get = <T>(path: string) => request<T>(path);
@@ -95,6 +107,10 @@ const post = <T>(path: string, body?: unknown) =>
     body === undefined ? { method: 'POST' } : { method: 'POST', body: JSON.stringify(body) },
   );
 const del = <T>(path: string) => request<T>(path, { method: 'DELETE' });
+
+/** Raw body. Forge reads supplied JSONL and corpus documents without multipart. */
+const postBytes = <T>(path: string, body: BodyInit, contentType: string) =>
+  request<T>(path, { method: 'POST', body, headers: { 'content-type': contentType } });
 
 // ─── Health (Requirements 35a-35d) ────────────────────────────────────────────────────
 
@@ -376,6 +392,126 @@ export const startIngest = (corpusId: string) =>
 
 export const fetchIngestionJobs = (corpusId: string) =>
   get<IngestionJob[]>(`${FORGE}/corpora/${encodeURIComponent(corpusId)}/jobs`);
+
+/** Writes the file under the forge upload root and registers it as an upload Source. */
+export const uploadCorpusDocument = (corpusId: string, filename: string, body: Blob) =>
+  postBytes<CorpusSource>(
+    `${FORGE}/corpora/${encodeURIComponent(corpusId)}/uploads?filename=${encodeURIComponent(filename)}`,
+    body,
+    'application/octet-stream',
+  );
+
+export interface Capabilities {
+  teacher_enabled: boolean;
+  eval_mode: string;
+  local_backend_mode: string;
+}
+
+export const fetchCapabilities = () => get<Capabilities>(`${FORGE}/config/capabilities`);
+
+export interface DatasetRow {
+  dataset_id: string;
+  corpus_id: string | null;
+  sample_count: number;
+  source_breakdown: Record<string, unknown>;
+  artifact_path: string;
+  eval_split_path: string | null;
+  eval_fraction: number | null;
+  created_at: string;
+}
+
+export const fetchDatasets = () => get<DatasetRow[]>(`${FORGE}/datasets`);
+
+export const uploadSuppliedJsonl = (name: string, body: string) =>
+  postBytes<{ name: string; supplied_file?: string }>(
+    `${FORGE}/datasets/supplied?name=${encodeURIComponent(name)}`,
+    body,
+    'text/plain',
+  );
+
+export const createDataset = (body: {
+  corpus_id?: string;
+  supplied_file?: string;
+  include_trajectories?: boolean;
+  base_model_id?: string;
+}) => post<DatasetRow>(`${FORGE}/datasets`, body);
+
+export const splitDataset = (datasetId: string) =>
+  post<DatasetRow>(`${FORGE}/datasets/${encodeURIComponent(datasetId)}/split`, {});
+
+export interface TrainingRunRow {
+  training_run_id: string;
+  name: string | null;
+  backend: string;
+  run_kind: string;
+  base_model_id: string;
+  dataset_id: string;
+  config: Record<string, unknown>;
+  status: string;
+  progress_steps: number;
+  total_steps: number;
+  error: string | null;
+  started_at: string;
+  ended_at: string | null;
+}
+
+export interface TrainingRunDetail extends TrainingRunRow {
+  adapters: { adapter_id: string; status: string; version: number; corpus_name: string; error: string | null }[];
+}
+
+export const fetchTrainingRuns = () => get<TrainingRunRow[]>(`${FORGE}/training/runs`);
+
+export const fetchTrainingRun = (trainingRunId: string) =>
+  get<TrainingRunDetail>(`${FORGE}/training/runs/${encodeURIComponent(trainingRunId)}`);
+
+export const startTrainingRun = (body: {
+  name: string;
+  backend: string;
+  base_model_id: string;
+  dataset_id: string;
+}) =>
+  post<{ training_run_id: string; run_kind: string; status: string; promotable: boolean; name: string | null }>(
+    `${FORGE}/training/runs`,
+    body,
+  );
+
+export interface AdapterRow {
+  adapter_id: string;
+  training_run_id: string;
+  name: string | null;
+  base_model_id: string;
+  corpus_name: string;
+  version: number;
+  status: 'pending_eval' | 'promoted' | 'rejected';
+  error: string | null;
+  created_at: string;
+  run_kind: string;
+  backend: string;
+  eval_completed: boolean | null;
+  eval_passed: boolean | null;
+}
+
+export interface AdapterDetail extends AdapterRow {
+  evaluation: {
+    mode: string;
+    candidate_scores: Record<string, number | null>;
+    baseline_scores: Record<string, number | null>;
+    completed: boolean;
+    passed: boolean | null;
+    judge_errors: number;
+    error: string | null;
+  } | null;
+  evaluation_skipped_reason?: string;
+  limitations: string[];
+}
+
+export const fetchAdapters = () => get<AdapterRow[]>(`${FORGE}/adapters`);
+
+export const fetchAdapter = (adapterId: string) =>
+  get<AdapterDetail>(`${FORGE}/adapters/${encodeURIComponent(adapterId)}`);
+
+export const promoteAdapter = (adapterId: string) =>
+  post<{ adapter_id: string; status: string }>(`${FORGE}/adapters/${encodeURIComponent(adapterId)}/promote`);
 
 // ─── Models (forge) ───────────────────────────────────────────────────────────────────
 

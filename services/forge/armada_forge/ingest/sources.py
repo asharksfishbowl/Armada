@@ -29,7 +29,7 @@ from pathlib import Path
 
 from armada_forge.ingest.directory_source import path_is_within, resolve_directory_location
 
-UPLOAD_ROOT = Path("/data/uploads")
+UPLOAD_ROOT = Path(os.environ.get("ARMADA_UPLOAD_ROOT", "/data/uploads"))
 WEB_CRAWL_DEPTH = 2
 WEB_TIMEOUT_SECONDS = 30
 GIT_TIMEOUT_SECONDS = 300

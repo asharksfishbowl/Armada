@@ -22,7 +22,7 @@ interface Spot {
 
 export function TutorialButton({ onStart }: { onStart: () => void }) {
   return (
-    <Tip text="Walk through Corpora, Models, casting, Agents, and the Knowledge page." side="right">
+    <Tip text="Walk through Corpora, Training, Models, casting, Agents, and the Knowledge page." side="right">
       <button type="button" className="btn tutorial-button" data-tour="tutorial-button" onClick={onStart}>
         <Icon name="play" />
         Tutorial

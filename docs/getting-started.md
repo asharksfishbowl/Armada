@@ -168,7 +168,9 @@ Once every service is healthy:
    `chef.yaml` is not decorative. It is the evidence that no field in the Agent schema
    privileges software engineering.
 
-2. **Give a Corpus something to retrieve.** Add a Source (a git repo, a docs URL, a
+2. **Give a Corpus something to retrieve, and build the vector database.** On the
+   Corpora page, open a corpus, upload a document, and choose **Ingest · build vector
+   database**. The same steps work from the API. Add a Source (a git repo, a docs URL, a
    mounted directory, or an upload) and ingest:
 
    ```sh
@@ -200,11 +202,18 @@ Once every service is healthy:
    across chunks; prose chunks on headings and paragraphs. Half a function is not a useful
    retrieval result — it returns a signature with no body, or a body with no name.
 
-3. **Run an Agent.** Open **Runs**, launch `frontend-engineer` against a real task, and
+3. **Train a named model.** Open **Training**, build a dataset from a JSONL file whose
+   lines each contain `instruction` and `response`, then launch a run and give it a name.
+   On a CPU install that run is a smoke test of `qwen3-0.6b`. It proves the pipeline and
+   cannot be promoted. The Adapter appears on **Models** under the name you gave the run.
+   An Agent still binds by `base_model_id` and adapter status. Corpus distillation stays
+   off until `config/teacher.yaml` sets `enabled: true`.
+
+4. **Run an Agent.** Open **Runs**, launch `frontend-engineer` against a real task, and
    watch the event stream. Every message, tool call, tool result, and retrieval is
    recorded in order.
 
-4. **Compose a Team.** `teams/frontend-feature-team.yaml` ships as an example: a manager
+5. **Compose a Team.** `teams/frontend-feature-team.yaml` ships as an example: a manager
    delegating to specialist workers.
 
 ### Reading an outcome
@@ -234,6 +243,9 @@ Armada is being built in phases. What exists today:
 | `docker compose up`, all five services, six migrations | ✅ |
 | Corpus CRUD — `POST/GET/DELETE /corpora`, `GET /corpora/{id}` | ✅ |
 | Sources and ingestion — `POST /corpora/{id}/sources`, `.../ingest` | ✅ |
+| Browser upload — `POST /corpora/{id}/uploads` writes the file and registers the source | ✅ |
+| Dashboard Training — named runs, JSONL datasets, stage rail | ✅ |
+| Dashboard Models — Adapter table and evaluation drawer | ✅ |
 | Chunking, CPU embedding, idempotent indexing | ✅ |
 | Ingestion progress over `ws://…:8000/ws` | ✅ |
 | `GET /config/capabilities` | ✅ |

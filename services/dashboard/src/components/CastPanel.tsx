@@ -153,7 +153,7 @@ export function CastPanel() {
           >
             {rows.map((row) => (
               <option key={row.corpus_id} value={row.name}>
-                {row.name} · {row.chunk_count} chunks
+                {row.name} · {row.chunk_count} {row.chunk_count === 1 ? 'chunk' : 'chunks'}
               </option>
             ))}
           </select>

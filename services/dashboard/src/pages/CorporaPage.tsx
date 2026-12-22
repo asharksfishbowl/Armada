@@ -42,6 +42,7 @@ import {
   fetchCorpus,
   fetchIngestionJobs,
   startIngest,
+  uploadCorpusDocument,
   type CorpusListRow,
 } from '../lib/api';
 import { useAction, useResource } from '../lib/useResource';
@@ -57,11 +58,13 @@ export function CorporaPage() {
   const [deleting, setDeleting] = useState<CorpusListRow | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [creating, setCreating] = useState(false);
+  const [ingestNonce, setIngestNonce] = useState(0);
 
   const ingest = useAction(async (corpusId: string) => {
     try {
       await startIngest(corpusId);
       corpora.reload();
+      setIngestNonce((value) => value + 1);
     } catch (err) {
       // Edge case 30 — a second ingest against a corpus that already has one in flight
       // returns 409 naming the in-flight job_id. INLINE TOAST, not an error modal: it is a
@@ -98,9 +101,14 @@ export function CorporaPage() {
 
       {toast ? <Toast message={toast} onDismiss={() => setToast(null)} /> : null}
 
+      <HintBar>
+        Ingest builds the vector database. Forge chunks each source, embeds the chunks, and
+        writes them to pgvector. Retrieval returns nothing until that job finishes.
+      </HintBar>
+
       {sourceless.length > 0 ? (
         <HintBar>
-          {sourceless.length} corpus{sourceless.length === 1 ? '' : 'es'} exist with no sources.
+          {sourceless.length === 1 ? '1 corpus exists' : `${sourceless.length} corpora exist`} with no sources.
           Retrieval against {sourceless.length === 1 ? 'it' : 'them'} returns nothing until a source
           is added and ingested — an agent bound to one will run and simply retrieve zero chunks.
         </HintBar>
@@ -111,7 +119,7 @@ export function CorporaPage() {
       ) : rows.length === 0 ? (
         <EmptyState
           headline="No corpora."
-          why="A corpus carries the domain knowledge an agent retrieves at run time. Nothing else on the platform can be built until one exists."
+          why="A corpus carries the domain knowledge an agent retrieves at run time. Add a source and ingest it to build the vector database."
           action={<PrimaryAction label="New corpus" onClick={() => setCreating(true)} />}
         />
       ) : (
@@ -175,7 +183,7 @@ export function CorporaPage() {
                         </button>
                       </span>
                     ) : (
-                      <span className="counter">{row.chunk_count.toLocaleString()} chunks</span>
+                      <span className="counter">{row.chunk_count.toLocaleString()} {row.chunk_count === 1 ? 'chunk' : 'chunks'}</span>
                     )}
                   </td>
                   <td style={{ color: 'var(--fg-dim)' }}>
@@ -191,6 +199,7 @@ export function CorporaPage() {
       {selectedId ? (
         <CorpusDrawer
           corpusId={selectedId}
+          ingestNonce={ingestNonce}
           onClose={() => setSelectedId(null)}
           onIngest={() => void ingest.run(selectedId)}
           onDelete={(row) => setDeleting(row)}
@@ -248,26 +257,37 @@ export function CorporaPage() {
 
 function CorpusDrawer({
   corpusId,
+  ingestNonce,
   onClose,
   onIngest,
   onDelete,
   onChanged,
 }: {
   corpusId: string;
+  ingestNonce: number;
   onClose: () => void;
   onIngest: () => void;
   onDelete: (row: CorpusListRow) => void;
   onChanged: () => void;
 }) {
-  const detail = useResource(() => fetchCorpus(corpusId), [corpusId]);
-  const jobs = useResource(() => fetchIngestionJobs(corpusId), [corpusId]);
+  const detail = useResource(() => fetchCorpus(corpusId), [corpusId, ingestNonce]);
+  const jobs = useResource(() => fetchIngestionJobs(corpusId), [corpusId, ingestNonce]);
   const [tab, setTab] = useState<'sources' | 'history'>('sources');
   const [location, setLocation] = useState('');
   const [type, setType] = useState('directory');
+  const [file, setFile] = useState<File | null>(null);
 
   const add = useAction(async () => {
     await addSource(corpusId, { type, location });
     setLocation('');
+    detail.reload();
+    onChanged();
+  });
+
+  const upload = useAction(async () => {
+    if (!file) return;
+    await uploadCorpusDocument(corpusId, file.name, file);
+    setFile(null);
     detail.reload();
     onChanged();
   });
@@ -282,7 +302,7 @@ function CorpusDrawer({
       safeActions={
         <button type="button" className="btn" onClick={onIngest}>
           <Icon name="ingest" />
-          Ingest
+          Ingest · build vector database
         </button>
       }
       destructiveActions={
@@ -331,17 +351,43 @@ function CorpusDrawer({
             )}
           </DrawerSection>
 
+          <DrawerSection title="Upload a document">
+            <p className="text-body-sm" style={{ color: 'var(--fg-muted)' }}>
+              The file is stored for this corpus and registered as an upload source. Ingest
+              then builds the vector database from it.
+            </p>
+            <input
+              className="input"
+              type="file"
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            />
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ marginTop: 'var(--space-2)' }}
+              disabled={!file || upload.pending}
+              onClick={() => void upload.run()}
+            >
+              Upload
+            </button>
+            {upload.error ? (
+              <p className="text-body-sm" style={{ color: 'var(--status-fault)' }}>
+                {String((upload.error as ApiError).message)}
+              </p>
+            ) : null}
+          </DrawerSection>
+
           <DrawerSection title="Add source">
             <select className="input" value={type} onChange={(event) => setType(event.target.value)} style={{ width: '100%', marginBottom: 'var(--space-2)' }}>
               <option value="directory">directory</option>
               <option value="git">git</option>
               <option value="web">web</option>
-              <option value="upload">upload</option>
+              <option value="upload">upload already on the host</option>
             </select>
             <input
               className="input"
               value={location}
-              placeholder="Location"
+              placeholder={type === 'upload' ? 'path under the upload root' : 'Location'}
               onChange={(event) => setLocation(event.target.value)}
               style={{ width: '100%', fontFamily: 'var(--font-mono)' }}
             />

@@ -13,14 +13,17 @@ from __future__ import annotations
 import asyncio
 import re
 import threading
+from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from armada_forge import db
 from armada_forge.ingest import job as ingest_job
-from armada_forge.ingest.directory_source import validate_directory_location
+from armada_forge.ingest.directory_source import path_is_within, validate_directory_location
+from armada_forge.ingest.extractor import PROSE_EXTENSIONS
+from armada_forge.ingest.sources import UPLOAD_ROOT
 
 router = APIRouter()
 
@@ -51,6 +54,31 @@ class SourceCreate(BaseModel):
 
 
 VALID_SOURCE_TYPES = frozenset({"git", "web", "directory", "upload"})
+
+# A document the browser can send. The supplied-JSONL cap is 64 MiB; corpus documents are
+# usually smaller, and the body is held in memory before it is written.
+MAX_UPLOAD_BYTES = 32 * 1024 * 1024
+UPLOAD_FILENAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+
+def normalize_upload_filename(filename: str) -> str:
+    """Return a filename safe to store under UPLOAD_ROOT, or raise ValueError.
+
+    The name is constrained rather than rewritten. A rejected name is a clear 400; a
+    silently changed one would register a Source the operator cannot find again.
+    """
+    if not filename or filename != Path(filename).name or "/" in filename or "\\" in filename:
+        raise ValueError("filename must be a single file name with no path")
+    if not UPLOAD_FILENAME.fullmatch(filename):
+        raise ValueError(
+            "filename must start with a letter or digit and contain only letters, digits, dots, underscores, and hyphens"
+        )
+    return filename
+
+
+def upload_extension_allowed(filename: str, code_extensions: frozenset[str]) -> bool:
+    suffix = Path(filename).suffix.lower()
+    return suffix in PROSE_EXTENSIONS or suffix in code_extensions
 
 
 def _corpus_or_404(corpus_id: str) -> dict[str, Any]:
@@ -187,6 +215,69 @@ def add_source(corpus_id: str, payload: SourceCreate) -> dict[str, Any]:
         RETURNING *
         """,
         (corpus_id, payload.type, payload.location, payload.include_globs, payload.exclude_globs),
+    )
+    assert row is not None
+    return row
+
+
+@router.post("/corpora/{corpus_id}/uploads", status_code=201)
+async def upload_corpus_document(corpus_id: str, request: Request) -> dict[str, Any]:
+    """Write a document under the upload root and register it as an upload Source.
+
+    Ingestion already accepts an `upload` Source, but only for a file that is already
+    under `/data/uploads`. The dashboard has no other way to put a document there, so
+    building the vector database from the browser stopped at "place the file on the host".
+    """
+    corpus = _corpus_or_404(corpus_id)
+    corpus_id = str(corpus["corpus_id"])
+
+    filename = request.query_params.get("filename", "")
+    try:
+        filename = normalize_upload_filename(filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not upload_extension_allowed(filename, _code_extensions):
+        allowed = ", ".join(sorted(PROSE_EXTENSIONS | _code_extensions))
+        raise HTTPException(
+            status_code=400,
+            detail=f"`{filename}` is not an ingestible type. Accepted extensions: {allowed}",
+        )
+
+    body = await request.body()
+    if len(body) == 0:
+        raise HTTPException(status_code=400, detail="the upload is empty")
+    if len(body) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"the upload is {len(body)} bytes, above the {MAX_UPLOAD_BYTES} byte limit",
+        )
+
+    root = UPLOAD_ROOT.resolve()
+    directory = (root / corpus_id).resolve()
+    if not path_is_within(directory, root):
+        raise HTTPException(status_code=400, detail="corpus id does not resolve under the upload root")
+    directory.mkdir(parents=True, exist_ok=True)
+    target = (directory / filename).resolve()
+    if not path_is_within(target, root):
+        raise HTTPException(status_code=400, detail="filename does not resolve under the upload root")
+    target.write_bytes(body)
+
+    location = f"{corpus_id}/{filename}"
+    existing = db.query_one(
+        "SELECT * FROM sources WHERE corpus_id = %s AND type = 'upload' AND location = %s",
+        (corpus_id, location),
+    )
+    if existing is not None:
+        return existing
+
+    row = db.query_one(
+        """
+        INSERT INTO sources (corpus_id, type, location, include_globs, exclude_globs)
+        VALUES (%s, 'upload', %s, %s, %s)
+        RETURNING *
+        """,
+        (corpus_id, location, [], []),
     )
     assert row is not None
     return row

@@ -26,6 +26,8 @@ const PRIMARY_ICONS: Record<string, IconName> = {
   'New agent': 'plus',
   'New team': 'plus',
   'Start a run': 'play',
+  'Build dataset': 'plus',
+  'Launch run': 'play',
 };
 
 export interface PrimaryActionProps {

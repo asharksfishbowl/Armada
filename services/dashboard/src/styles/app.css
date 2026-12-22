@@ -579,6 +579,97 @@ textarea.input { height: auto; padding: var(--space-2); line-height: var(--leadi
   background: var(--status-live);
 }
 
+.stage-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.stage-rail-step {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--text-body-sm);
+  max-width: 100%;
+}
+.stage-rail-step .text-micro {
+  white-space: normal;
+}
+.pipeline-table td {
+  height: auto;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  vertical-align: top;
+}
+.run-error {
+  color: var(--status-fault);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .stage-rail {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .stage-rail-join {
+    display: none;
+  }
+  .pipeline-table {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+  }
+  .pipeline-table th:nth-child(2),
+  .pipeline-table td:nth-child(2),
+  .pipeline-table th:nth-child(4),
+  .pipeline-table td:nth-child(4) {
+    display: none;
+  }
+  .pipeline-table th:nth-child(1),
+  .pipeline-table td:nth-child(1) {
+    width: 34%;
+  }
+  .dataset-table {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+  }
+  .dataset-table th:nth-child(1),
+  .dataset-table td:nth-child(1),
+  .dataset-table th:nth-child(4),
+  .dataset-table td:nth-child(4) {
+    display: none;
+  }
+}
+.stage-rail-join {
+  color: var(--fg-dim);
+  margin-right: var(--space-1);
+}
+.score-pair {
+  display: grid;
+  grid-template-columns: 160px 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+.score-bar {
+  display: block;
+  height: 6px;
+  background: var(--surface-4);
+  border-radius: var(--radius-chip);
+  position: relative;
+  overflow: hidden;
+}
+.score-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
 /* ── Editor (Requirements 74-76) ───────────────────────────────────────────────────── */
 
 .editor-surface {

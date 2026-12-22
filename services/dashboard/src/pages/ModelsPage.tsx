@@ -2,12 +2,8 @@
  * ModelsPage — design-dashboard.md Requirements 129, 29, 30, 97; build-plan Requirements
  * 10-14.
  *
- * SCOPE FENCE: THIS PHASE SHIPS THE BaseModel SHORTLIST TABLE ONLY. build-plan Requirements
- * 21/22 move the ADAPTER table, `GET /adapters`, `GET /training/runs`, and `GET /datasets`
- * to P11 with their producers. Requirement 129 describes two stacked tables; the lower one
- * is deliberately absent here rather than stubbed, and the note below the table says so —
- * an empty adapter table would assert "no adapters exist", which is a claim this phase has
- * not asked the server and cannot make.
+ * Two stacked tables (Requirement 129): the BaseModel shortlist, then the Adapter list.
+ * The adapter drawer renders candidate-versus-baseline score bars (Requirement 130).
  *
  * REQUIREMENT 129'S FIVE COLUMNS ALL RENDER, and two of them are the reason this phase
  * touched forge. `base_model_id`, `context_window`, and base binding status come from
@@ -27,16 +23,29 @@
  * reserved. The cell reverts to `Download` with `retry · last attempt failed`.
  */
 
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+
 import { CastPanel } from '../components/CastPanel';
 import { Icon } from '../components/Icon';
 import { Tip } from '../components/Tip';
 import { MODEL_COLUMN_TIPS } from '../lib/knowledge';
 import { PageHeader } from '../components/AppShell';
 import { CopyToken } from '../components/CopyToken';
+import { DetailDrawer, DrawerSection, Field } from '../components/DetailDrawer';
 import { EmptyState, LoadError } from '../components/EmptyState';
 import { FlagChip, StatusChip } from '../components/StatusChip';
-import { BINDING_STATUS, type BindingState } from '../lib/status';
-import { fetchBaseModels, fetchBindings, materializeBinding, type BindingRow } from '../lib/api';
+import { ADAPTER_STATUS, BINDING_STATUS, type AdapterState, type BindingState } from '../lib/status';
+import {
+  fetchAdapter,
+  fetchAdapters,
+  fetchBaseModels,
+  fetchBindings,
+  materializeBinding,
+  promoteAdapter,
+  type BindingRow,
+} from '../lib/api';
+import { scorePairs } from '../lib/trainingView';
 import { useAction, useResource } from '../lib/useResource';
 import { isJobRunning, progressFraction, useForgeProgress } from '../lib/useForgeProgress';
 import { relativeTime } from '../lib/format';
@@ -44,7 +53,9 @@ import { relativeTime } from '../lib/format';
 export function ModelsPage() {
   const shortlist = useResource(fetchBaseModels, []);
   const bindings = useResource(fetchBindings, []);
+  const adapters = useResource(fetchAdapters, []);
   const progress = useForgeProgress();
+  const [selectedAdapter, setSelectedAdapter] = useState<string | null>(null);
 
   const materialize = useAction(async (tag: string) => {
     await materializeBinding(tag);
@@ -56,6 +67,9 @@ export function ModelsPage() {
   }
   if (bindings.error) {
     return <LoadError what="model bindings" error={bindings.error} onRetry={bindings.reload} />;
+  }
+  if (adapters.error) {
+    return <LoadError what="adapters" error={adapters.error} onRetry={adapters.reload} />;
   }
 
   const rows = shortlist.data ?? [];
@@ -161,18 +175,144 @@ export function ModelsPage() {
             </p>
           ) : null}
 
-          {/* The scope fence, stated to the operator rather than left as a blank region. */}
-          <p className="text-body-sm" style={{ color: 'var(--fg-muted)', marginTop: 'var(--space-8)' }}>
-            The Adapter table is not part of this build. Adapters come from training runs, and the
-            endpoints that list them ship with the training pipeline. This page is deliberately not
-            showing an empty adapter table, because that would assert no adapters exist — a claim
-            nothing here has asked the server.
-          </p>
+          <h2 className="text-section" style={{ margin: 'var(--space-8) 0 var(--space-3)' }}>
+            Adapters
+          </h2>
+          {(adapters.data ?? []).length === 0 ? (
+            <p className="text-body-sm" style={{ color: 'var(--fg-muted)' }}>
+              No adapters. Adapters come from training runs, and a local smoke run is never
+              promotable. <Link to="/training">Open Training</Link> to build a dataset and launch a named run.
+            </p>
+          ) : (
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>base_model_id</th>
+                  <th>Corpus</th>
+                  <th style={{ width: '80px' }}>Version</th>
+                  <th style={{ width: '140px' }}>Status</th>
+                  <th style={{ width: '100px' }}>Run</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(adapters.data ?? []).map((adapter) => (
+                  <tr
+                    key={adapter.adapter_id}
+                    className={`row${selectedAdapter === adapter.adapter_id ? ' row-selected' : ''}`}
+                    onClick={() => setSelectedAdapter(adapter.adapter_id)}
+                  >
+                    <td>{adapter.name ? <CopyToken value={adapter.name} /> : <span style={{ color: 'var(--fg-dim)' }}>unnamed</span>}</td>
+                    <td><CopyToken value={adapter.base_model_id} /></td>
+                    <td><CopyToken value={adapter.corpus_name} /></td>
+                    <td className="counter">{adapter.version}</td>
+                    <td><StatusChip status={ADAPTER_STATUS[adapter.status as AdapterState] ?? ADAPTER_STATUS.pending_eval} /></td>
+                    <td>{adapter.run_kind}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {selectedAdapter ? (
+            <AdapterDrawer
+              adapterId={selectedAdapter}
+              onClose={() => setSelectedAdapter(null)}
+              onChanged={() => {
+                adapters.reload();
+                bindings.reload();
+              }}
+            />
+          ) : null}
 
           <CastPanel />
         </>
       )}
     </>
+  );
+}
+
+function AdapterDrawer({
+  adapterId,
+  onClose,
+  onChanged,
+}: {
+  adapterId: string;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const detail = useResource(() => fetchAdapter(adapterId), [adapterId]);
+  const promote = useAction(async () => {
+    await promoteAdapter(adapterId);
+    detail.reload();
+    onChanged();
+  });
+  const adapter = detail.data;
+  const pairs = scorePairs(adapter?.evaluation?.candidate_scores, adapter?.evaluation?.baseline_scores);
+  const canRetry =
+    adapter?.status === 'pending_eval'
+    && adapter.evaluation?.completed === true
+    && adapter.evaluation.passed === true
+    && adapter.run_kind !== 'smoke';
+
+  return (
+    <DetailDrawer
+      title={adapter?.name ?? 'Adapter'}
+      subtitle={adapter ? `${adapter.base_model_id} · v${adapter.version}` : undefined}
+      onClose={onClose}
+      safeActions={
+        canRetry ? (
+          <button type="button" className="btn" disabled={promote.pending} onClick={() => void promote.run()}>
+            Retry promotion
+          </button>
+        ) : null
+      }
+    >
+      {detail.error ? <LoadError what="this adapter" error={detail.error} onRetry={detail.reload} /> : null}
+      {adapter ? (
+        <>
+          <DrawerSection title="Adapter">
+            <Field label="adapter_id"><CopyToken value={adapter.adapter_id} /></Field>
+            <Field label="status">{adapter.status}</Field>
+            <Field label="corpus">{adapter.corpus_name}</Field>
+            <Field label="run kind">{adapter.run_kind}</Field>
+            {adapter.error ? <p className="text-mono-body" style={{ color: 'var(--status-fault)' }}>{adapter.error}</p> : null}
+          </DrawerSection>
+          <DrawerSection title="Evaluation">
+            {adapter.evaluation_skipped_reason ? (
+              <p className="text-body-sm" style={{ color: 'var(--fg-muted)' }}>{adapter.evaluation_skipped_reason}</p>
+            ) : pairs.length === 0 ? (
+              <p className="text-body-sm" style={{ color: 'var(--fg-muted)' }}>
+                {adapter.evaluation?.completed === false
+                  ? `The gate did not complete. ${adapter.evaluation.error ?? ''} ${adapter.evaluation.judge_errors} judge errors.`
+                  : 'No scored comparison is recorded for this adapter yet.'}
+              </p>
+            ) : (
+              pairs.map((pair) => {
+                const scale = Math.max(pair.candidate, pair.baseline, 0.0001);
+                return (
+                  <div key={pair.metric} className="score-pair">
+                    <span className="text-micro">{pair.metric}</span>
+                    <span>
+                      <span className="score-bar"><span style={{ width: `${Math.round((pair.baseline / scale) * 100)}%` }} /></span>
+                      <span className="score-bar" style={{ marginTop: 2 }}><span style={{ width: `${Math.round((pair.candidate / scale) * 100)}%` }} /></span>
+                    </span>
+                    <span className="text-micro counter">
+                      {pair.delta >= 0 ? '+' : ''}{pair.delta.toFixed(3)}
+                    </span>
+                  </div>
+                );
+              })
+            )}
+            {(adapter.limitations ?? []).map((line) => (
+              <p key={line} className="text-body-sm" style={{ color: 'var(--fg-muted)' }}>{line}</p>
+            ))}
+          </DrawerSection>
+        </>
+      ) : (
+        <p className="text-body">Loading…</p>
+      )}
+    </DetailDrawer>
   );
 }
 

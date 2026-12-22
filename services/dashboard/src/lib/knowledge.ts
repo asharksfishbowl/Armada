@@ -14,9 +14,9 @@ export interface KnowledgeSection {
 
 export const PAGE_TIPS: Record<string, string> = {
   Corpora:
-    'A Corpus is ingested domain text. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
+    'A Corpus is ingested domain text. Ingest builds the vector database. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
   Training:
-    'Training builds a LoRA Adapter from a Corpus. This build shows the destination and states that the training pipeline is not included yet.',
+    'Training builds a named LoRA Adapter. Upload JSONL to make a dataset, then launch a run. A CPU smoke run cannot be promoted.',
   Models:
     'The BaseModel shortlist is the set of local models Armada can serve. A Cast freezes a small character model from a Corpus onto a carrier board.',
   Agents:
@@ -30,8 +30,8 @@ export const PAGE_TIPS: Record<string, string> = {
 };
 
 export const NAV_TIPS: Record<string, string> = {
-  '/corpora': 'A Corpus is ingested domain text. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
-  '/training': 'Training builds a LoRA Adapter from a Corpus. This build shows the destination and states that the training pipeline is not included yet.',
+  '/corpora': 'A Corpus is ingested domain text. Ingest builds the vector database. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
+  '/training': 'Training builds a named LoRA Adapter. Upload JSONL to make a dataset, then launch a run. A CPU smoke run cannot be promoted.',
   '/models': 'The BaseModel shortlist is the set of local models Armada can serve. A Cast freezes a small character model from a Corpus onto a carrier board.',
   '/agents': 'An Agent binds a persona, a ModelBinding, tool grants, and an optional Corpus. The same runtime runs a chef or a frontend engineer from the declaration alone.',
   '/teams': 'A Team is one manager Agent and one or more workers. The manager delegates; workers do not talk to each other outside that path.',
@@ -73,7 +73,7 @@ export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
     title: 'The pipeline',
     body: [
       'The navigation rail follows the data flow: Corpora, Training, Models, Agents, Teams, Runs. Read it top to bottom and the architecture is the order of the work.',
-      'A Corpus is created, given sources, and ingested into chunks. Training, when this build includes it, turns that Corpus into an Adapter. Models lists the BaseModels and their bindings. An Agent names a model, a Corpus, and the tools it may use. A Team puts a manager over workers. A Run executes one of those and records every event.',
+      'A Corpus is created, given sources, and ingested into chunks. That ingest builds the vector database. Training builds a dataset and launches a named run that produces a LoRA Adapter. Models lists the BaseModels, their bindings, and those adapters. An Agent names a model, a Corpus, and the tools it may use. A Team puts a manager over workers. A Run executes one of those and records every event.',
     ],
   },
   {
@@ -82,7 +82,7 @@ export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
     body: [
       'A BaseModel is an entry on the curated shortlist in config/base-models.yaml. Registering it writes a ModelBinding. Materializing it is a separate act that downloads the weights. A fresh install transfers zero model bytes until you choose to pull.',
       'A ModelBinding is a BaseModel plus an Adapter, or the BaseModel alone. Agents refer to the binding by tag. If the database says a binding is promoted and armada-models is not serving it, the status is missing. That is the only status that raises a badge on the navigation rail.',
-      'This build lists the BaseModel shortlist. The Adapter table ships with the training pipeline, and the Models page says so rather than showing an empty table.',
+      'The Models page lists the BaseModel shortlist and the Adapters produced by training. An Adapter carries the name given when the run was launched. An Agent still binds by base_model_id and adapter status. A smoke Adapter is never promotable.',
     ],
   },
   {
@@ -106,7 +106,7 @@ export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
     id: 'limits',
     title: 'What this build does not do',
     body: [
-      'Training runs, datasets, and the Adapter table are not part of this dashboard build. The Training page states that instead of inventing an empty list.',
+      'A CPU install can train only qwen3-0.6b, for 20 steps, and that smoke Adapter cannot be promoted or served. Corpus distillation stays off until config/teacher.yaml enables the teacher. Until then, a dataset comes from an uploaded JSONL file.',
       'Armada is single-operator, on a trusted network, on one host. There is no authentication and no hosted deployment. Do not expose it to an untrusted network.',
     ],
   },
@@ -133,21 +133,21 @@ export const TOUR_STEPS: TourStep[] = [
     path: '/corpora',
     target: 'page-corpora',
     title: 'Start with a Corpus',
-    body: 'A Corpus holds the domain text an agent retrieves. Create one, add a source, and ingest it. Until chunks exist, retrieval returns nothing.',
+    body: 'A Corpus holds the domain text an agent retrieves. Create one, upload a document or add another source, and ingest it. Ingest builds the vector database. Until chunks exist, retrieval returns nothing.',
   },
   {
     id: 'training',
     path: '/training',
     target: 'page-training',
     title: 'Training comes next',
-    body: 'Training is where a Corpus becomes a LoRA Adapter. This build keeps the destination and says the pipeline is not included yet.',
+    body: 'Build a dataset from an uploaded JSONL file, then launch a named run. The stage rail shows Dataset, Split, Train, Evaluate, and Promote. A CPU smoke run stops before promotion.',
   },
   {
     id: 'models',
     path: '/models',
     target: 'page-models',
     title: 'Models are the shortlist',
-    body: 'Each row is a BaseModel. Binding status says whether it is served. Download pulls the weights. Hover a column heading for what that column means.',
+    body: 'The upper table is the BaseModel shortlist. The lower table lists Adapters from training runs, under the name given at launch. Download pulls the weights.',
   },
   {
     id: 'cast',

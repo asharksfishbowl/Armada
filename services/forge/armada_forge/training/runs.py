@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import threading
 import time
 import traceback
@@ -103,6 +104,10 @@ class TrainingRunCreate(BaseModel):
     max_steps: int | None = Field(default=None, ge=1, le=1_000_000)
     batch_size: int | None = Field(default=None, ge=1, le=1024)
     max_seq_len: int | None = Field(default=None, ge=8, le=1_048_576)
+    # Operator-facing label for the model this run produces. Stored in `config` rather
+    # than a new column: the smoke test asserts six migrations, and a display name is
+    # not part of the binding tag. Agents still bind by `base_model_id` plus adapter.
+    name: str | None = Field(default=None, max_length=64)
 
 
 def _emit(message: dict[str, Any]) -> None:
@@ -157,6 +162,27 @@ def _effective_config(payload: TrainingRunCreate) -> TrainingConfig:
     )
 
 
+NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+
+
+def operator_name(config: Any) -> str | None:
+    """The name stored on a training run, or None when the run was launched without one."""
+    if isinstance(config, str):
+        try:
+            config = json.loads(config)
+        except json.JSONDecodeError:
+            return None
+    if not isinstance(config, dict):
+        return None
+    name = config.get("name")
+    return name if isinstance(name, str) and name else None
+
+
+def with_operator_name(row: dict[str, Any]) -> dict[str, Any]:
+    row["name"] = operator_name(row.get("config"))
+    return row
+
+
 def promotable(backend_name: str, run_kind: str) -> bool:
     """R33a/R37 — could this run produce a promotable Adapter?
 
@@ -171,6 +197,24 @@ def promotable(backend_name: str, run_kind: str) -> bool:
 @router.post("/training/runs", status_code=202)
 def start_training_run(payload: TrainingRunCreate) -> dict[str, Any]:
     """R26 — start a run. Returns BEFORE training completes."""
+    if payload.name is not None:
+        if not NAME_PATTERN.match(payload.name):
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"name `{payload.name}` must match ^[a-z0-9][a-z0-9-]{{0,63}}$"
+                ),
+            )
+        taken = db.query_one(
+            "SELECT training_run_id FROM training_runs WHERE config->>'name' = %s",
+            (payload.name,),
+        )
+        if taken is not None:
+            raise HTTPException(
+                status_code=409,
+                detail=f"a training run named `{payload.name}` already exists",
+            )
+
     if payload.backend not in ("local", "remote"):
         raise HTTPException(
             status_code=400,
@@ -227,11 +271,20 @@ def start_training_run(payload: TrainingRunCreate) -> dict[str, Any]:
         )
 
     config_record: dict[str, Any] = {"effective": config.as_dict()}
+    if payload.name:
+        config_record["name"] = payload.name
     if isinstance(backend, LocalTrainingBackend) and backend.mode == hardware.SMOKE:
         from armada_forge.training.local_backend import SMOKE_MAX_SAMPLES, clamp_for_smoke
 
         # R24a — BOTH the requested and the clamped value for all four caps.
         config_record["smoke_caps"] = clamp_for_smoke(config, SMOKE_MAX_SAMPLES)
+
+    # The row's total is the number of steps the backend will actually run. A smoke run
+    # clamps max_steps to 20, and storing the requested 1000 would leave a finished run
+    # looking 2% complete.
+    stored_steps = config.max_steps
+    if "smoke_caps" in config_record:
+        stored_steps = int(config_record["smoke_caps"]["clamped"]["max_steps"])
 
     row = db.query_one(
         """
@@ -246,7 +299,7 @@ def start_training_run(payload: TrainingRunCreate) -> dict[str, Any]:
             payload.base_model_id,
             payload.dataset_id,
             json.dumps(config_record),
-            config.max_steps,
+            stored_steps,
         ),
     )
     assert row is not None
@@ -268,6 +321,7 @@ def start_training_run(payload: TrainingRunCreate) -> dict[str, Any]:
         # A smoke run that produced an Adapter and then rejected it looks like a bug unless
         # you already knew it could never be promoted.
         "promotable": promotable(payload.backend, run_kind),
+        "name": payload.name,
     }
 
 
@@ -464,7 +518,7 @@ def _on_succeeded(training_run_id: str, backend: TrainingBackend, handle: str) -
 def list_training_runs(limit: int = 100) -> list[dict[str, Any]]:
     """Build-plan Req 22 — moved to this phase because its producer and its consumers are
     both here."""
-    return db.query(
+    rows = db.query(
         """
         SELECT training_run_id, backend, run_kind, base_model_id, dataset_id, config,
                status, progress_steps, total_steps, backend_handle, error,
@@ -475,6 +529,7 @@ def list_training_runs(limit: int = 100) -> list[dict[str, Any]]:
         """,
         (max(1, min(limit, 500)),),
     )
+    return [with_operator_name(dict(row)) for row in rows]
 
 
 @router.get("/training/runs/{training_run_id}")
@@ -484,6 +539,7 @@ def get_training_run(training_run_id: str) -> dict[str, Any]:
     )
     if row is None:
         raise HTTPException(status_code=404, detail=f"no training run {training_run_id}")
+    row = with_operator_name(dict(row))
     row["adapters"] = db.query(
         "SELECT adapter_id, status, version, corpus_name, error FROM adapters "
         "WHERE training_run_id = %s",
