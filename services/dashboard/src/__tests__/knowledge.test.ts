@@ -12,6 +12,7 @@ test('the knowledge page explains models and the carrier cast', () => {
   assert.match(text, /PCBWay/);
   assert.match(text, /does not fabricate a custom ASIC/);
   assert.match(text, /vector database/);
+  assert.match(text, /PCA projection/);
   assert.match(text, /named run/);
   assert.doesNotMatch(text, /not part of this dashboard build/);
 });

@@ -21,7 +21,9 @@ from pydantic import BaseModel, Field
 
 from armada_forge import db
 from armada_forge.ingest import job as ingest_job
+from armada_forge.ingest.corpus_map import QUERY_LIMIT, build_corpus_map
 from armada_forge.ingest.directory_source import path_is_within, validate_directory_location
+from armada_forge.ingest.embedder import embed
 from armada_forge.ingest.extractor import PROSE_EXTENSIONS
 from armada_forge.ingest.sources import UPLOAD_ROOT
 
@@ -327,6 +329,49 @@ def start_ingestion(corpus_id: str) -> dict[str, Any]:
     ).start()
 
     return {"job_id": job_id, "corpus_id": corpus_id, "status": "running"}
+
+
+@router.get("/corpora/{corpus_id}/map")
+def corpus_embedding_map(corpus_id: str, q: str | None = None) -> dict[str, Any]:
+    """Project this Corpus onto three principal axes for the dashboard map.
+
+    Neighbor ranks, when `q` is present, use cosine similarity in all 384 dimensions.
+    The picture is the projection. Agent retrieval stays on the daemon.
+    """
+    corpus = _corpus_or_404(corpus_id)
+    corpus_id = str(corpus["corpus_id"])
+
+    query_text: str | None = None
+    if q is not None:
+        query_text = q.strip()
+        if query_text == "":
+            query_text = None
+        elif len(query_text) > QUERY_LIMIT:
+            raise HTTPException(
+                status_code=400,
+                detail=f"query is {len(query_text)} characters, above the {QUERY_LIMIT} character limit",
+            )
+
+    rows = db.query(
+        """
+        SELECT chunk_id, source_path, start_line, end_line, token_count, content, embedding
+          FROM chunks
+         WHERE corpus_id = %s
+         ORDER BY source_path, start_line NULLS FIRST, chunk_id
+        """,
+        (corpus_id,),
+    )
+
+    query_vector: list[float] | None = None
+    if query_text is not None:
+        if not rows:
+            raise HTTPException(
+                status_code=400,
+                detail="this Corpus has no chunks; ingest it before placing a query on the map",
+            )
+        query_vector = embed([query_text])[0]
+
+    return build_corpus_map(corpus_id, rows, query_text, query_vector)
 
 
 @router.get("/corpora/{corpus_id}/jobs")

@@ -25,6 +25,7 @@
 import { useState } from 'react';
 
 import { PageHeader } from '../components/AppShell';
+import { CorpusMap } from '../components/CorpusMap';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CopyToken } from '../components/CopyToken';
 import { DetailDrawer, DrawerSection, Field } from '../components/DetailDrawer';
@@ -103,7 +104,8 @@ export function CorporaPage() {
 
       <HintBar>
         Ingest builds the vector database. Forge chunks each source, embeds the chunks, and
-        writes them to pgvector. Retrieval returns nothing until that job finishes.
+        writes them to pgvector. Open a corpus and choose Map to see those embeddings.
+        Retrieval returns nothing until that job finishes.
       </HintBar>
 
       {sourceless.length > 0 ? (
@@ -272,7 +274,7 @@ function CorpusDrawer({
 }) {
   const detail = useResource(() => fetchCorpus(corpusId), [corpusId, ingestNonce]);
   const jobs = useResource(() => fetchIngestionJobs(corpusId), [corpusId, ingestNonce]);
-  const [tab, setTab] = useState<'sources' | 'history'>('sources');
+  const [tab, setTab] = useState<'sources' | 'map' | 'history'>('sources');
   const [location, setLocation] = useState('');
   const [type, setType] = useState('directory');
   const [file, setFile] = useState<File | null>(null);
@@ -318,12 +320,21 @@ function CorpusDrawer({
         <button type="button" className={tab === 'sources' ? 'tab tab-active' : 'tab'} onClick={() => setTab('sources')}>
           Sources
         </button>
+        <button type="button" className={tab === 'map' ? 'tab tab-active' : 'tab'} onClick={() => setTab('map')}>
+          Map
+        </button>
         <button type="button" className={tab === 'history' ? 'tab tab-active' : 'tab'} onClick={() => setTab('history')}>
           Ingestion history
         </button>
       </div>
 
-      {tab === 'sources' ? (
+      {tab === 'map' ? (
+        <CorpusMap
+          corpusId={corpusId}
+          chunkCount={data?.chunk_count ?? 0}
+          reloadKey={`${ingestNonce}:${data?.last_ingested_at ?? ''}:${data?.chunk_count ?? 0}`}
+        />
+      ) : tab === 'sources' ? (
         <>
           <DrawerSection title="Sources">
             {(data?.sources ?? []).length === 0 ? (

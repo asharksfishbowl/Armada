@@ -103,6 +103,7 @@ def test_earlier_phase_routes_are_still_mounted() -> None:
         ("GET", "/corpora"),
         ("POST", "/corpora"),
         ("POST", "/corpora/{corpus_id}/uploads"),
+        ("GET", "/corpora/{corpus_id}/map"),
         ("GET", "/models/bindings"),
         ("POST", "/embed"),
     ]:

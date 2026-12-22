@@ -393,6 +393,53 @@ export const startIngest = (corpusId: string) =>
 export const fetchIngestionJobs = (corpusId: string) =>
   get<IngestionJob[]>(`${FORGE}/corpora/${encodeURIComponent(corpusId)}/jobs`);
 
+export interface CorpusMapPoint {
+  chunk_id: string;
+  source_path: string;
+  start_line: number | null;
+  end_line: number | null;
+  token_count: number;
+  preview: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface CorpusMapNeighbor {
+  chunk_id: string;
+  source_path: string;
+  preview: string;
+  similarity: number;
+  plotted: boolean;
+}
+
+export interface CorpusMapData {
+  corpus_id: string;
+  model: string;
+  dimensions: number;
+  metric: string;
+  projection: string;
+  chunk_count: number;
+  plotted: number;
+  truncated: boolean;
+  variance: number[];
+  points: CorpusMapPoint[];
+  query: null | {
+    text: string;
+    x: number;
+    y: number;
+    z: number;
+    neighbors: CorpusMapNeighbor[];
+  };
+}
+
+/** PCA projection of stored chunk embeddings. A query ranks neighbors by cosine similarity. */
+export const fetchCorpusMap = (corpusId: string, query?: string) => {
+  const base = `${FORGE}/corpora/${encodeURIComponent(corpusId)}/map`;
+  if (!query) return get<CorpusMapData>(base);
+  return get<CorpusMapData>(`${base}?q=${encodeURIComponent(query)}`);
+};
+
 /** Writes the file under the forge upload root and registers it as an upload Source. */
 export const uploadCorpusDocument = (corpusId: string, filename: string, body: Blob) =>
   postBytes<CorpusSource>(

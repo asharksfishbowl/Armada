@@ -14,7 +14,7 @@ export interface KnowledgeSection {
 
 export const PAGE_TIPS: Record<string, string> = {
   Corpora:
-    'A Corpus is ingested domain text. Ingest builds the vector database. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
+    'A Corpus is ingested domain text. Ingest builds the vector database. The Map tab draws those embeddings. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
   Training:
     'Training builds a named LoRA Adapter. Upload JSONL to make a dataset, then launch a run. A CPU smoke run cannot be promoted.',
   Models:
@@ -30,7 +30,7 @@ export const PAGE_TIPS: Record<string, string> = {
 };
 
 export const NAV_TIPS: Record<string, string> = {
-  '/corpora': 'A Corpus is ingested domain text. Ingest builds the vector database. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
+  '/corpora': 'A Corpus is ingested domain text. Ingest builds the vector database. The Map tab draws those embeddings. Agents retrieve chunks from it at run time. It carries knowledge, not model weights.',
   '/training': 'Training builds a named LoRA Adapter. Upload JSONL to make a dataset, then launch a run. A CPU smoke run cannot be promoted.',
   '/models': 'The BaseModel shortlist is the set of local models Armada can serve. A Cast freezes a small character model from a Corpus onto a carrier board.',
   '/agents': 'An Agent binds a persona, a ModelBinding, tool grants, and an optional Corpus. The same runtime runs a chef or a frontend engineer from the declaration alone.',
@@ -73,7 +73,7 @@ export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
     title: 'The pipeline',
     body: [
       'The navigation rail follows the data flow: Corpora, Training, Models, Agents, Teams, Runs. Read it top to bottom and the architecture is the order of the work.',
-      'A Corpus is created, given sources, and ingested into chunks. That ingest builds the vector database. Training builds a dataset and launches a named run that produces a LoRA Adapter. Models lists the BaseModels, their bindings, and those adapters. An Agent names a model, a Corpus, and the tools it may use. A Team puts a manager over workers. A Run executes one of those and records every event.',
+      'A Corpus is created, given sources, and ingested into chunks. That ingest builds the vector database. Each chunk is a 384-dimension embedding, and the corpus Map draws those vectors after a PCA projection. Training builds a dataset and launches a named run that produces a LoRA Adapter. Models lists the BaseModels, their bindings, and those adapters. An Agent names a model, a Corpus, and the tools it may use. A Team puts a manager over workers. A Run executes one of those and records every event.',
     ],
   },
   {
@@ -133,7 +133,7 @@ export const TOUR_STEPS: TourStep[] = [
     path: '/corpora',
     target: 'page-corpora',
     title: 'Start with a Corpus',
-    body: 'A Corpus holds the domain text an agent retrieves. Create one, upload a document or add another source, and ingest it. Ingest builds the vector database. Until chunks exist, retrieval returns nothing.',
+    body: 'A Corpus holds the domain text an agent retrieves. Create one, upload a document or add another source, and ingest it. Ingest builds the vector database. The Map tab draws each chunk as a point in that space. Until chunks exist, retrieval returns nothing.',
   },
   {
     id: 'training',

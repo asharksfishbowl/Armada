@@ -188,6 +188,13 @@ Once every service is healthy:
    `bge-small-en-v1.5`, and writes to pgvector. Progress streams over the forge WebSocket
    at `ws://localhost:8000/ws`.
 
+   Open the corpus and choose **Map**. Each chunk is a unit vector of 384 numbers.
+   The map projects those vectors onto three principal axes and draws one point per
+   chunk. Drag to rotate. Type a query and choose **Place query** to mark that query
+   and list the nearest chunks by cosine similarity. The picture is a projection, so
+   distance on the map is approximate. The neighbor list uses the full 384 dimensions.
+   Agent retrieval still combines that vector rank with full-text search.
+
    Two behaviors worth knowing:
 
    - **Re-ingesting an unchanged Source adds and removes nothing.** Idempotency is keyed

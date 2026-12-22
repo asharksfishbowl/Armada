@@ -774,6 +774,61 @@ textarea.input { height: auto; padding: var(--space-2); line-height: var(--leadi
 
 .problems-panel { min-height: 0; }
 
+.corpus-map-canvas {
+  margin-top: var(--space-3);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  min-height: 220px;
+}
+.corpus-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--fg-muted);
+}
+.corpus-map-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-disc);
+  margin-right: var(--space-1);
+  vertical-align: middle;
+}
+.corpus-map-swatch-query {
+  background: var(--status-warn);
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.corpus-map-query {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.corpus-map-query .input {
+  flex: 1;
+  min-width: 0;
+}
+.corpus-map-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  color: var(--fg-muted);
+}
+.corpus-map-readout {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.corpus-map-neighbors {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-4);
+}
+.corpus-map-neighbors li {
+  margin-bottom: var(--space-3);
+}
+
 @media (max-width: 900px) {
   .app-shell {
     flex-direction: column;
@@ -874,6 +929,11 @@ textarea.input { height: auto; padding: var(--space-2); line-height: var(--leadi
 
   .cast-canvas {
     height: 240px;
+  }
+
+  .corpus-map-query {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .cast-stage,
