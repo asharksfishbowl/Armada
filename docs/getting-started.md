@@ -181,7 +181,9 @@ Once every service is healthy:
    The board cast is a different artifact. On Models, choose USB carrier or PCIe card,
    then cast a Corpus. The USB carrier holds a compact character model in 16 Mbit of
    flash and connects over USB. It has no PCIe edge. The PCIe card is a low-profile x1
-   review package with an XC7A35T. That package does not include a PCIe bitstream.
+   review package with an XC7A35T in the CSG325 package. The parts list, BOM, and
+   placement file name every capacitor, resistor, ferrite, inductor, header, and chip the viewer draws. The PCIe bracket is on the parts list and is fitted by hand.
+   That package does not include a PCIe bitstream. The copper is a review route.
    Neither board can run the conversational model. To host the NPC for a game, serve the
    model on the host, then use the rack panel on Models. Enter the host-card memory, the
    conversations you have measured on one card, the slots in a server, and the servers

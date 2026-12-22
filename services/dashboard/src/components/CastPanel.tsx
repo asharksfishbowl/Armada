@@ -36,6 +36,16 @@ interface CastRecord {
     steps: number;
   };
   schematic: CastSchematic;
+  bom?: {
+    designators: string;
+    quantity: number;
+    manufacturer: string;
+    mpn: string;
+    description: string;
+    package: string;
+    kind: string;
+    notes?: string;
+  }[];
   weight_preview: number[];
   board: {
     board_type?: string;
@@ -320,7 +330,7 @@ export function CastPanel() {
                         if (view === 'die') setView('board');
                       }}
                     >
-                      <span className={part.ref === 'U1' ? 'cast-swatch cast-swatch-chip' : 'cast-swatch'} />
+                      <span className={part.ref === 'U1' ? 'cast-swatch cast-swatch-chip' : 'cast-swatch'} style={{ background: legendSwatch(part.ref) }} />
                       <span>
                         <strong>{part.ref}</strong> {part.label}
                         <span className="cast-legend-role">{part.role ?? 'Part'}</span>
@@ -358,6 +368,57 @@ export function CastPanel() {
             </section>
           </div>
 
+          <section className="cast-cost">
+            <h3 className="text-body-sm">Parts list</h3>
+            <p className="text-micro" style={{ color: 'var(--fg-muted)' }}>
+              Every part on the order. The PCBWay BOM uses these designators, and the placement file uses the same
+              coordinates as the viewer. A line marked Mechanical is fitted by hand.
+            </p>
+            <div className="cast-parts">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Designators</th>
+                    <th>Qty</th>
+                    <th>Part</th>
+                    <th>Value</th>
+                    <th>Package</th>
+                    <th>Type</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(cast.bom ?? cast.schematic.parts.map((part) => ({
+                    designators: part.ref,
+                    quantity: 1,
+                    manufacturer: part.manufacturer ?? '',
+                    mpn: part.mpn ?? '',
+                    description: part.label,
+                    package: part.package ?? '',
+                    kind: 'SMD',
+                  }))).map((line) => (
+                    <tr
+                      key={line.designators}
+                      onClick={() => {
+                        const ref = line.designators.split(' ')[0];
+                        if (cast.schematic.parts.some((part) => part.ref === ref)) {
+                          setSelectedRef(ref ?? null);
+                          if (view === 'die') setView('board');
+                        }
+                      }}
+                    >
+                      <td>{line.designators}</td>
+                      <td>{line.quantity}</td>
+                      <td>{line.manufacturer} {line.mpn}</td>
+                      <td>{line.description}</td>
+                      <td>{line.package}</td>
+                      <td>{line.kind}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
           <CostCalculator
             note={cast.cost_defaults.note}
             currency={cast.cost_defaults.currency}
@@ -378,6 +439,15 @@ export function CastPanel() {
       ) : null}
     </section>
   );
+}
+
+function legendSwatch(ref: string): string | undefined {
+  if (ref.startsWith('C')) return '#D7B48A';
+  if (ref.startsWith('R')) return '#E7D7C3';
+  if (ref.startsWith('D')) return '#3DDC84';
+  if (ref.startsWith('FB')) return '#C4A484';
+  if (ref.startsWith('L')) return '#8A8F98';
+  return undefined;
 }
 
 function PartDetail({ part }: { part: CastSchematic['parts'][number] | undefined }) {

@@ -50,6 +50,10 @@ def schematic(board_type: str) -> dict[str, Any]:
     return pcie.schematic() if board_type == PCIE_CARD else usb.schematic()
 
 
+def bom_lines(board_type: str) -> list[dict[str, Any]]:
+    return pcie.bom_lines() if board_type == PCIE_CARD else usb.bom_lines()
+
+
 def cost_defaults(board_type: str) -> dict[str, Any]:
     return pcie.cost_defaults() if board_type == PCIE_CARD else usb.cost_defaults()
 
@@ -105,4 +109,6 @@ def order_lines(board_type: str) -> list[str]:
         "Board: USB-C carrier.",
         "Layers: 2. Material: FR-4. Thickness: 1.6 mm. Copper: 1 oz.",
         "Connector: USB-C. This board has no PCIe edge.",
+        "The BOM and placement file list every assembled part on the viewer.",
+        "The copper is a review route.",
     ]

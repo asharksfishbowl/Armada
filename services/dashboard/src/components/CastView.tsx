@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import {
   boardCameraPosition,
   castSceneColors,
+  passiveDisplaySize,
   schematicHalfHeight,
   weightTone,
   type CastTheme,
@@ -194,20 +195,24 @@ function drawBoard(
   for (const part of schematic.parts) {
     const chip = part.ref === 'U1';
     const edge = part.role === 'PCIe edge';
+    const passive = /^(C|R|D|FB)\d/.test(part.ref);
     const selected = part.ref === selectedRef;
     const dimmed = selectedRef !== null && !selected;
+    // True 0402 and 0603 bodies disappear on the fitted board. The viewer draws a
+    // readable body. The BOM and placement file keep the real package size.
+    const [drawW, drawD] = passive ? passiveDisplaySize(part.w, part.h, schematic.board_mm) : [part.w, part.h];
     const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(part.w, flat ? 0.6 : chip ? 2.8 : 2.2, part.h),
+      new THREE.BoxGeometry(drawW, flat ? 0.8 : chip ? 2.8 : passive ? 1.1 : 2.2, drawD),
       new THREE.MeshStandardMaterial({
-        color: selected ? colors.trace : chip ? colors.chip : edge ? colors.edge : colors.part,
+        color: selected ? colors.trace : chip ? colors.chip : edge ? colors.edge : partColor(part.ref, colors),
         emissive: selected || chip ? colors.chip : '#000000',
         emissiveIntensity: selected ? 0.7 : chip ? (theme === 'light' ? 0.35 : 0.22) : 0,
         transparent: dimmed,
-        opacity: dimmed ? (edge ? 0.82 : 0.38) : 1,
+        opacity: dimmed ? (edge ? 0.82 : passive ? 0.92 : 0.55) : 1,
       }),
     );
     mesh.userData.ref = part.ref;
-    mesh.position.set(part.x - boardW / 2, flat ? 0.6 : chip ? 2.7 : 2.4, boardH / 2 - part.y);
+    mesh.position.set(part.x - boardW / 2, flat ? 0.7 : chip ? 2.7 : passive ? 1.4 : 2.4, boardH / 2 - part.y);
     scene.add(mesh);
   }
 
@@ -218,6 +223,15 @@ function drawBoard(
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
     scene.add(new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: colors.trace })));
   }
+}
+
+function partColor(ref: string, colors: ReturnType<typeof castSceneColors>): string {
+  if (ref.startsWith('C')) return colors.capacitor;
+  if (ref.startsWith('R')) return colors.resistor;
+  if (ref.startsWith('D')) return colors.led;
+  if (ref.startsWith('FB')) return colors.ferrite;
+  if (ref.startsWith('L')) return colors.inductor;
+  return colors.part;
 }
 
 function drawDie(scene: THREE.Scene, weights: number[], theme: CastTheme): void {

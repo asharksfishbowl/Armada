@@ -7,6 +7,7 @@ import {
   castSceneColors,
   estimateCastCost,
   fpgaSpecLine,
+  passiveDisplaySize,
   schematicHalfHeight,
   weightTone,
 } from '../lib/castView';
@@ -34,6 +35,9 @@ test('the light cast scene uses a deep plate and a bright chip', () => {
   assert.notEqual(light.edge, light.board);
   assert.equal(dark.chip, '#00B4FD');
   assert.equal(dark.edge, '#F0C14A');
+  assert.equal(light.capacitor, '#C4A574');
+  assert.equal(dark.led, '#3DDC84');
+  assert.equal(dark.inductor, '#8A8F98');
 });
 
 test('the cost estimate scales parts and fabrication with board count', () => {
@@ -63,6 +67,14 @@ test('the cost estimate scales parts and fabrication with board count', () => {
   assert.equal(five.assemblyUsd, 40);
   assert.equal(five.totalUsd, 99.5);
   assert.equal(five.perBoardUsd, 19.9);
+});
+
+test('a passive stays large enough to see on the fitted board', () => {
+  const usb = passiveDisplaySize(1.6, 0.8, [100, 70]);
+  const pcie = passiveDisplaySize(1.0, 0.5, [167.65, 68.9]);
+  assert.ok(usb[0] > 1.6 && usb[1] > 0.8);
+  assert.ok(pcie[0] > usb[0]);
+  assert.deepEqual(passiveDisplaySize(8, 7.5, [100, 70]), [8, 7.5]);
 });
 
 test('the PCIe card camera pulls back and the FPGA line drops missing single-port RAM', () => {

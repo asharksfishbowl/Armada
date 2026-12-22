@@ -88,6 +88,15 @@ export function fpgaSpecLine(performance: {
   return `${cells}, ${block}`;
 }
 
+/** Viewer body for a passive. Placement files keep the real package size. */
+export function passiveDisplaySize(
+  width: number,
+  height: number,
+  boardMm: readonly [number, number],
+): [number, number] {
+  return [Math.max(width, boardMm[0] * 0.032), Math.max(height, boardMm[1] * 0.028)];
+}
+
 /** int4 weights run from -7 to 7. The die paints them on a blue ramp, not as a status. */
 export function weightTone(value: number, theme: CastTheme = 'dark'): string {
   const clamped = Math.max(-7, Math.min(7, Math.round(value)));
@@ -112,6 +121,11 @@ export function castSceneColors(theme: CastTheme): {
   chip: string;
   trace: string;
   edge: string;
+  capacitor: string;
+  resistor: string;
+  led: string;
+  ferrite: string;
+  inductor: string;
 } {
   if (theme === 'light') {
     return {
@@ -121,6 +135,11 @@ export function castSceneColors(theme: CastTheme): {
       chip: '#7AF0FF',
       trace: '#D7F6FF',
       edge: '#F0C14A',
+      capacitor: '#C4A574',
+      resistor: '#F4E4C8',
+      led: '#3DDC84',
+      ferrite: '#6B4A32',
+      inductor: '#D0D5DC',
     };
   }
   return {
@@ -130,5 +149,10 @@ export function castSceneColors(theme: CastTheme): {
     chip: '#00B4FD',
     trace: '#00C2FF',
     edge: '#F0C14A',
+    capacitor: '#D7B48A',
+    resistor: '#E7D7C3',
+    led: '#3DDC84',
+    ferrite: '#C4A484',
+    inductor: '#8A8F98',
   };
 }

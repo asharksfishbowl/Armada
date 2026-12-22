@@ -82,6 +82,7 @@ def test_posted_text_cast_is_stored_and_downloadable(tmp_path, monkeypatch) -> N
     assert created["board"]["layers"] == 2
     assert created["board"]["width_mm"] == 100.0
     assert created["performance"]["fpga_logic_cells"] == 5280
+    assert any(line["mpn"] == "USBLC6-2SC6" for line in created["bom"])
     assert created["performance"]["flash_bits"] == 16 * 1024 * 1024
     assert created["performance"]["rom_bits"] == created["model"]["rom_bits"]
     assert created["cost_defaults"]["currency"] == "USD"
@@ -115,6 +116,13 @@ def test_gerber_set_and_assembly_tables_are_complete() -> None:
     assert fpga["mpn"] == "ICE40UP5K-SG48I"
     assert "5,280 logic cells" in fpga["specs"]
     assert "not a quote" in cost_defaults()["note"]
+    refs = {part["ref"] for part in parts if isinstance(part, dict)}
+    assert {"C1", "C13", "R1", "R5", "D1", "U6", "J2"} <= refs
+    assert "RC0603FR-075K1L" in bom_csv()
+    assert "USBLC6-2SC6" in bom_csv()
+    assert "C13,0603," in cpl_csv()
+    assert "D1,0603," in cpl_csv()
+    assert "J2,1x6 2.54mm," in cpl_csv()
 
 
 def test_pcie_card_package_uses_the_x1_outline_and_artix_fpga() -> None:
@@ -136,12 +144,26 @@ def test_pcie_card_package_uses_the_x1_outline_and_artix_fpga() -> None:
     assert "M02*" in outline
     files = pcie_gerbers("cast-pcie")
     assert "cast-pcie.G1" in files and "cast-pcie.TXT" in files
-    assert "XC7A35T-1CSG324C" in pcie_bom()
+    assert "XC7A35T-1CSG325C" in pcie_bom()
+    assert "XC7A35T-1CSG324C" not in pcie_bom()
+    assert "TLV75512PDBVR" in pcie_bom()
+    assert "BLM18PG121SN1D" in pcie_bom()
+    assert "XFL4020-222MEC" in pcie_bom()
+    assert "LP-PCIE-BRACKET" in pcie_bom()
     assert "ICE40UP5K" not in pcie_bom()
     drawing = pcie_schematic()
     assert drawing["board_mm"] == [167.65, 68.90]
     fpga = next(part for part in drawing["parts"] if part["ref"] == "U1")
-    assert fpga["mpn"] == "XC7A35T-1CSG324C"
+    assert fpga["mpn"] == "XC7A35T-1CSG325C"
+    refs = {part["ref"] for part in drawing["parts"]}
+    assert {"C1", "C20", "R1", "R8", "FB1", "U5", "D1", "L1", "J2"} <= refs
+    from armada_forge.cast.pcie import cpl_csv as pcie_cpl
+
+    assert "C1,0402," in pcie_cpl()
+    assert "U5,SOT-23-5," in pcie_cpl()
+    assert "L1,4x4mm," in pcie_cpl()
+    assert "J1," not in pcie_cpl()
+    assert "BR1," not in pcie_cpl()
 
 
 def test_pcie_cast_is_stored_and_an_unknown_board_is_rejected(tmp_path, monkeypatch) -> None:
@@ -161,6 +183,8 @@ def test_pcie_cast_is_stored_and_an_unknown_board_is_rejected(tmp_path, monkeypa
     assert created["performance"]["fpga_spram_kbits"] == 0
     assert "PCIe bitstream" in created["limitation"]
     assert created["schematic"]["board_mm"] == [167.65, 68.90]
+    assert any(line["mpn"] == "XFL4020-222MEC" for line in created["bom"])
+    assert any(line["designators"] == "BR1" for line in created["bom"])
     try:
         create_cast(CastRequest(text=CORPUS, steps=40, board_type="mxm"))
     except HTTPException as exc:

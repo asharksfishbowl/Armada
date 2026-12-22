@@ -24,6 +24,7 @@ from armada_forge import db
 from armada_forge.cast.boards import (
     DEFAULT_BOARD,
     board_spec,
+    bom_lines,
     cost_defaults,
     known_board,
     limitation,
@@ -80,6 +81,7 @@ def _public(record: dict[str, Any]) -> dict[str, Any]:
         "limitation": limitation(board_type),
         "model": model,
         "schematic": record.get("schematic") or schematic(board_type),
+        "bom": record.get("bom") or bom_lines(board_type),
         "weight_preview": record["weight_preview"],
         "board": board_spec(board_type),
         "performance": _performance(model, board_type),
@@ -192,6 +194,7 @@ def create_cast(body: CastRequest) -> dict[str, Any]:
         "board_type": body.board_type,
         "model": model,
         "schematic": schematic(body.board_type),
+        "bom": bom_lines(body.board_type),
         "weight_preview": _preview(model),
     }
     folder = _root() / cast_id
