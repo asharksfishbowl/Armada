@@ -56,7 +56,8 @@ export function castPackagePath(castId: string): string {
 
 /** Pull the board camera back so a longer PCIe card stays in frame. */
 export function boardCameraPosition(boardMm: readonly [number, number]): [number, number, number] {
-  const scale = Math.max(boardMm[0], boardMm[1], 100) / 100;
+  const usbSpan = Math.hypot(100, 70);
+  const scale = Math.max(1, Math.hypot(boardMm[0], boardMm[1]) / usbSpan);
   return [48 * scale, 62 * scale, 78 * scale];
 }
 
@@ -110,6 +111,7 @@ export function castSceneColors(theme: CastTheme): {
   part: string;
   chip: string;
   trace: string;
+  edge: string;
 } {
   if (theme === 'light') {
     return {
@@ -118,6 +120,7 @@ export function castSceneColors(theme: CastTheme): {
       part: '#041526',
       chip: '#7AF0FF',
       trace: '#D7F6FF',
+      edge: '#F0C14A',
     };
   }
   return {
@@ -126,5 +129,6 @@ export function castSceneColors(theme: CastTheme): {
     part: '#B7D7F5',
     chip: '#00B4FD',
     trace: '#00C2FF',
+    edge: '#F0C14A',
   };
 }

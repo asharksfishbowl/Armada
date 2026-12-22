@@ -28,9 +28,12 @@ test('the light cast scene uses a deep plate and a bright chip', () => {
   const dark = castSceneColors('dark');
   assert.equal(light.board, '#0C4EAE');
   assert.equal(light.chip, '#7AF0FF');
+  assert.equal(light.edge, '#F0C14A');
   assert.notEqual(light.board, light.ground);
   assert.notEqual(light.chip, light.board);
+  assert.notEqual(light.edge, light.board);
   assert.equal(dark.chip, '#00B4FD');
+  assert.equal(dark.edge, '#F0C14A');
 });
 
 test('the cost estimate scales parts and fabrication with board count', () => {
@@ -66,6 +69,7 @@ test('the PCIe card camera pulls back and the FPGA line drops missing single-por
   assert.deepEqual(boardCameraPosition([100, 70]), [48, 62, 78]);
   const [x, y, z] = boardCameraPosition([167.65, 68.9]);
   assert.ok(x > 48 && y > 62 && z > 78);
+  assert.ok(x < 48 * (167.65 / 100));
   const usb = schematicHalfHeight([100, 70], 640, 320);
   const pcieWide = schematicHalfHeight([167.65, 68.9], 640, 320);
   const pcieNarrow = schematicHalfHeight([167.65, 68.9], 390, 240);

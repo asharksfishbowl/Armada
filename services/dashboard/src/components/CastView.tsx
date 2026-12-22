@@ -193,16 +193,17 @@ function drawBoard(
 
   for (const part of schematic.parts) {
     const chip = part.ref === 'U1';
+    const edge = part.role === 'PCIe edge';
     const selected = part.ref === selectedRef;
     const dimmed = selectedRef !== null && !selected;
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(part.w, flat ? 0.6 : chip ? 2.8 : 2.2, part.h),
       new THREE.MeshStandardMaterial({
-        color: selected ? colors.trace : chip ? colors.chip : colors.part,
+        color: selected ? colors.trace : chip ? colors.chip : edge ? colors.edge : colors.part,
         emissive: selected || chip ? colors.chip : '#000000',
         emissiveIntensity: selected ? 0.7 : chip ? (theme === 'light' ? 0.35 : 0.22) : 0,
         transparent: dimmed,
-        opacity: dimmed ? 0.38 : 1,
+        opacity: dimmed ? (edge ? 0.82 : 0.38) : 1,
       }),
     );
     mesh.userData.ref = part.ref;
