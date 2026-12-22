@@ -14,6 +14,8 @@ test('the knowledge page explains models and the carrier cast', () => {
   assert.match(text, /vector database/);
   assert.match(text, /PCA projection/);
   assert.match(text, /named run/);
+  assert.match(text, /harbor-lore/);
+  assert.match(text, /PCIe/);
   assert.doesNotMatch(text, /not part of this dashboard build/);
 });
 

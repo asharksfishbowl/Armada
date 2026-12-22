@@ -45,7 +45,7 @@ Base bindings are registered for every shortlist entry at startup, which is what
 
 A declarative YAML document binding a persona, a ModelBinding, a tool grant list, an optional Corpus, a sandbox profile, and runtime budgets.
 
-The schema is **closed** — an unknown key at any level fails validation naming the offending path. Nothing in it privileges software engineering over any other domain; `agents/frontend-engineer.yaml` and `agents/chef.yaml` use identical machinery.
+The schema is **closed** — an unknown key at any level fails validation naming the offending path. Nothing in it privileges software engineering over any other domain; `agents/frontend-engineer.yaml`, `agents/chef.yaml`, and the harbor NPC Agents use identical machinery.
 
 Every save creates a new immutable version carrying a **resolved snapshot**: the dereferenced tool list, binding tag, effective budgets, and any warnings. A Run executes against that snapshot and is unaffected by later edits.
 

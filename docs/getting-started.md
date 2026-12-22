@@ -156,17 +156,35 @@ if it is granted one. Uncomment the `deploy.resources.reservations.devices` bloc
 
 Once every service is healthy:
 
-1. **Both example Agents are already loaded.** `agents/frontend-engineer.yaml` and
-   `agents/chef.yaml` load from `agents/` on startup. Both declare `adapter: none`, so
-   they validate against base bindings with no training run.
+1. **The example Agents are already loaded.** `agents/frontend-engineer.yaml`,
+   `agents/chef.yaml`, `agents/harbormaster.yaml`, and `agents/dockhand.yaml` load from
+   `agents/` on startup, along with `team-lead`. They declare `adapter: none`, so they
+   validate against base bindings with no training run.
 
-   They reference Corpora named `frontend-docs` and `recipes`, which `armada-forge` seeds
-   empty on first startup (`config/seed-corpora.yaml`). Because a seeded Corpus has zero
-   chunks, both validate **with a zero-chunk warning rather than an error** — they are
-   runnable immediately, with retrieval returning nothing until you ingest.
+   They reference Corpora named `frontend-docs`, `recipes`, and `harbor-lore`, which
+   `armada-forge` seeds empty on first startup (`config/seed-corpora.yaml`). Because a
+   seeded Corpus has zero chunks, those Agents validate **with a zero-chunk warning rather
+   than an error** — they are runnable immediately, with retrieval returning nothing until
+   you ingest.
 
    `chef.yaml` is not decorative. It is the evidence that no field in the Agent schema
    privileges software engineering.
+
+   **Harbor NPC example.** Mira the harbormaster and Pell the dockhand are game NPCs.
+   Upload `examples/harbor-npc/saltmere.md`, `mira.md`, and `pell.md` to the `harbor-lore`
+   corpus and ingest them. That gives both NPCs the harbor rules, including how they talk
+   with a player and with each other. To train the conversational behavior, upload
+   `examples/harbor-npc/conversations.jsonl` on Training and launch a named run. On a CPU
+   install that run is a smoke test and cannot be promoted. A conversation the game can
+   serve needs a BaseModel, or a promoted Adapter from a quality run.
+
+   The USB carrier cast is a different artifact. It holds a compact character model in
+   16 Mbit of flash and connects over USB. It cannot run the conversational model, and it
+   has no PCIe edge. To host the NPC for a game, serve the model on the host, then use the
+   rack panel on Models. Enter the PCIe card memory, the conversations you have measured
+   on one card, the slots in a server, and the servers in a rack. Until you have that
+   measurement, conversations per card stays at 1. The panel counts cards, servers, and
+   racks. It is a planning estimate. Armada does not build the PCIe card.
 
 2. **Give a Corpus something to retrieve, and build the vector database.** On the
    Corpora page, open a corpus, upload a document, and choose **Ingest · build vector

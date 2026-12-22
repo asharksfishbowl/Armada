@@ -54,6 +54,7 @@ const ctx: ValidationContext = {
   corpora: [
     { corpus_id: 'c-1', name: 'frontend-docs', chunk_count: 0 },
     { corpus_id: 'c-2', name: 'recipes', chunk_count: 0 },
+    { corpus_id: 'c-3', name: 'harbor-lore', chunk_count: 0 },
   ],
   sandboxProfiles: {
     node: { image: 'node:22-bookworm-slim', read_only_root: false },
@@ -82,7 +83,7 @@ function loadShipped(name: string): unknown {
 }
 
 describe('R36/R37 — both shipped examples work on a FRESH installation', () => {
-  for (const name of ['frontend-engineer', 'chef']) {
+  for (const name of ['frontend-engineer', 'chef', 'harbormaster', 'dockhand']) {
     test(`${name}.yaml validates with the zero-chunk WARNING, not an error`, () => {
       const result = validate(loadShipped(name), ctx);
 
@@ -103,6 +104,20 @@ describe('R36/R37 — both shipped examples work on a FRESH installation', () =>
     // A promoted Adapter for this base model IS present in the context, so this would
     // silently pick it up if `none` were mishandled.
     assert.equal(result.resolved?.binding.tag, 'armada/qwen3-4b-instruct-base');
+  });
+
+  test('harbormaster grants search_knowledge and finish, and binds harbor-lore', () => {
+    const result = validate(loadShipped('harbormaster'), ctx);
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.resolved?.corpusId, 'c-3');
+    const snapshot = buildSnapshot(
+      result.definition!,
+      result.resolved!.binding,
+      result.resolved!.corpusId,
+      result.warnings,
+      ctx,
+    );
+    assert.deepEqual(snapshot.tools, ['finish', 'search_knowledge']);
   });
 
   test('chef grants exactly read_file, write_file, search_knowledge, finish', () => {

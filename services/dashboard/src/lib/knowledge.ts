@@ -92,6 +92,8 @@ export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
       'A shortlist BaseModel, and a LoRA Adapter trained on it, do not fit in the carrier flash. Casting trains a compact character model from the Corpus text, freezes those weights to int4, and packages a carrier board for PCBWay.',
       'The board is a 100 × 70 mm, 2-layer FR-4 carrier. U1 is an iCE40UP5K FPGA. U3 is a 16 Mbit SPI flash that holds the bitstream and the weight image. U2 is a USB UART. U4 makes 3.3 V. U5 makes the 1.2 V core rail. J1 is the USB-C connector.',
       'PCBWay fabricates that board. It does not fabricate a custom ASIC. The viewer legend, the board and performance figures, and the cost calculator describe this carrier. The cost figures are a planning estimate, not a quote.',
+      'The harbor NPC example is a conversational model, not that carrier image. Mira and Pell talk with players and with each other from the harbor-lore Corpus. Training uses the conversation file in examples/harbor-npc. A served BaseModel, or a promoted Adapter, is what can hold that conversation. The USB carrier cannot, and it has no PCIe edge.',
+      'Hosting the game means putting that served model on cards in PCIe slots and adding cards until the rack can hold the concurrent conversations. The Models page rack panel counts cards, servers, and racks from figures you enter. Conversations per card stays at 1 until you replace it with a measurement. Armada does not build the PCIe card.',
     ],
   },
   {

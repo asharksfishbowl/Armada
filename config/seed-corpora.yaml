@@ -31,3 +31,10 @@ corpora:
     description: >-
       Recipe collections, technique references, and ingredient data. Seeded empty;
       add Sources and ingest to populate it.
+
+  # Referenced by agents/harbormaster.yaml and agents/dockhand.yaml. The example
+  # documents live in examples/harbor-npc/ and are uploaded by the operator.
+  - name: harbor-lore
+    description: >-
+      Saltmere harbor lore for the harbormaster and dockhand NPCs. Seeded empty;
+      upload the documents in examples/harbor-npc and ingest to populate it.

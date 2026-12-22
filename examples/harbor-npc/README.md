@@ -1,0 +1,9 @@
+# Harbor NPC example
+
+Mira the harbormaster and Pell the dockhand are Saltmere NPCs. They are meant to talk with a player and with each other.
+
+1. Upload `saltmere.md`, `mira.md`, and `pell.md` to the `harbor-lore` corpus and ingest them.
+2. Open `agents/harbormaster.yaml` and `agents/dockhand.yaml`. Both bind `harbor-lore` and start with `adapter: none`.
+3. To train the conversational behavior, upload `conversations.jsonl` on Training and launch a named run. A CPU smoke run cannot be promoted.
+4. The served model is the BaseModel, or a promoted Adapter from a quality run. The USB carrier board cannot hold that model and has no PCIe edge.
+5. On Models, the rack panel estimates PCIe cards, servers, and racks from the card you enter. Conversations per card stays at 1 until you replace it with a measurement.
