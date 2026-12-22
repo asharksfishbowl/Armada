@@ -9,6 +9,97 @@ from __future__ import annotations
 BOARD_W = 100.0
 BOARD_H = 70.0
 
+# Published device figures used by the Models-page spec panel. Planning prices are
+# editable starting points for the cost calculator, not a PCBWay quote.
+PART_CATALOG: dict[str, dict[str, object]] = {
+    "J1": {
+        "role": "Power and USB",
+        "function": "USB-C receptacle. Brings in 5 V and the USB data pair.",
+        "manufacturer": "HRO",
+        "mpn": "TYPE-C-31-M-12",
+        "package": "USB-C",
+        "specs": ["USB-C receptacle", "5 V VBUS", "CC pins use 5.1 kΩ pulldowns"],
+    },
+    "U2": {
+        "role": "USB UART",
+        "function": "Bridges USB from the host to the FPGA UART.",
+        "manufacturer": "WCH",
+        "mpn": "CH340N",
+        "package": "SOP-8",
+        "specs": ["USB to UART bridge", "SOP-8"],
+    },
+    "U4": {
+        "role": "3.3 V regulator",
+        "function": "Makes the 3.3 V rail for the FPGA I/O, flash, and UART.",
+        "manufacturer": "AMS",
+        "mpn": "AMS1117-3.3",
+        "package": "SOT-223",
+        "specs": ["Fixed 3.3 V output", "1 A LDO", "SOT-223"],
+    },
+    "U5": {
+        "role": "1.2 V regulator",
+        "function": "Makes the 1.2 V core rail for the FPGA.",
+        "manufacturer": "Torex",
+        "mpn": "XC6206P122MR",
+        "package": "SOT-23",
+        "specs": ["Fixed 1.2 V output", "200 mA maximum", "SOT-23"],
+    },
+    "U1": {
+        "role": "FPGA",
+        "function": "The carrier chip. It holds the configuration and runs the cast model.",
+        "manufacturer": "Lattice",
+        "mpn": "ICE40UP5K-SG48I",
+        "package": "QFN-48",
+        "specs": [
+            "5,280 logic cells",
+            "120 Kbit embedded block RAM",
+            "1,024 Kbit single-port RAM",
+            "8 DSP blocks",
+            "Core rail is 1.2 V",
+        ],
+    },
+    "U3": {
+        "role": "SPI flash",
+        "function": "Stores the FPGA bitstream and the hardened weight image.",
+        "manufacturer": "Winbond",
+        "mpn": "W25Q16JVSSIQ",
+        "package": "SOIC-8",
+        "specs": ["16 Mbit, 2 Mbyte", "SPI flash", "2.7 V to 3.6 V"],
+    },
+}
+
+
+def board_spec() -> dict[str, object]:
+    return {
+        "width_mm": BOARD_W,
+        "height_mm": BOARD_H,
+        "layers": 2,
+        "material": "FR-4",
+        "thickness_mm": 1.6,
+        "copper_oz": 1,
+        "finish_note": "Review the Gerbers in the PCBWay viewer before ordering.",
+    }
+
+
+def cost_defaults() -> dict[str, object]:
+    """Editable planning prices. The calculator labels these as estimates."""
+    return {
+        "currency": "USD",
+        "note": "Planning estimate only, not a quote. Confirm the live price on PCBWay before ordering.",
+        "fab_setup_usd": 5.0,
+        "fab_per_board_usd": 2.4,
+        "assembly_per_board_usd": 8.0,
+        "lines": [
+            {"id": "U1", "label": "U1 iCE40UP5K", "quantity": 1, "unit_usd": 8.5},
+            {"id": "U2", "label": "U2 CH340N", "quantity": 1, "unit_usd": 0.45},
+            {"id": "U3", "label": "U3 W25Q16", "quantity": 1, "unit_usd": 0.4},
+            {"id": "U4", "label": "U4 AMS1117-3.3", "quantity": 1, "unit_usd": 0.18},
+            {"id": "U5", "label": "U5 XC6206-1.2", "quantity": 1, "unit_usd": 0.22},
+            {"id": "J1", "label": "J1 USB-C", "quantity": 1, "unit_usd": 0.28},
+            {"id": "passives", "label": "Capacitors and resistors", "quantity": 5, "unit_usd": 0.02},
+        ],
+    }
+
 
 def gerber_files(model_name: str) -> dict[str, str]:
     pads = _pads()
@@ -31,12 +122,12 @@ def schematic() -> dict[str, object]:
     return {
         "board_mm": [BOARD_W, BOARD_H],
         "parts": [
-            {"ref": "J1", "label": "USB-C", "x": 12.0, "y": 35.0, "w": 8.0, "h": 7.5},
-            {"ref": "U2", "label": "CH340N", "x": 28.0, "y": 48.0, "w": 4.0, "h": 5.0},
-            {"ref": "U4", "label": "3.3 V", "x": 28.0, "y": 22.0, "w": 6.5, "h": 3.5},
-            {"ref": "U5", "label": "1.2 V", "x": 42.0, "y": 22.0, "w": 3.0, "h": 1.6},
-            {"ref": "U1", "label": "iCE40UP5K", "x": 62.0, "y": 35.0, "w": 7.0, "h": 7.0},
-            {"ref": "U3", "label": "W25Q16", "x": 84.0, "y": 35.0, "w": 4.0, "h": 5.0},
+            _part("J1", "USB-C", 12.0, 35.0, 8.0, 7.5),
+            _part("U2", "CH340N", 28.0, 48.0, 4.0, 5.0),
+            _part("U4", "3.3 V", 28.0, 22.0, 6.5, 3.5),
+            _part("U5", "1.2 V", 42.0, 22.0, 3.0, 1.6),
+            _part("U1", "iCE40UP5K", 62.0, 35.0, 7.0, 7.0),
+            _part("U3", "W25Q16", 84.0, 35.0, 4.0, 5.0),
         ],
         "nets": [
             {"name": "VBUS", "points": [[12.0, 35.0], [28.0, 35.0], [28.0, 22.0]]},
@@ -73,6 +164,11 @@ def cpl_csv() -> str:
         "U3,SOIC-8,84.000,35.000,T,0.0,W25Q16",
     ]
     return "\n".join(rows) + "\n"
+
+
+def _part(ref: str, label: str, x: float, y: float, w: float, h: float) -> dict[str, object]:
+    catalog = PART_CATALOG[ref]
+    return {"ref": ref, "label": label, "x": x, "y": y, "w": w, "h": h, **catalog}
 
 
 def _pads() -> list[dict[str, float | str]]:

@@ -17,6 +17,12 @@ export interface CastPart {
   y: number;
   w: number;
   h: number;
+  role?: string;
+  function?: string;
+  manufacturer?: string;
+  mpn?: string;
+  package?: string;
+  specs?: string[];
 }
 
 export interface CastNet {
@@ -34,13 +40,19 @@ export function CastView({
   view,
   schematic,
   weights,
+  selectedRef,
+  onSelect,
 }: {
   view: CastViewName;
   schematic: CastSchematic;
   weights: number[];
+  selectedRef: string | null;
+  onSelect: (ref: string | null) => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const [themeTick, setThemeTick] = useState(0);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
 
   useEffect(() => {
     const bump = () => setThemeTick((value) => value + 1);
@@ -86,7 +98,7 @@ export function CastView({
     if (view === 'die') {
       drawDie(scene, weights, theme);
     } else {
-      drawBoard(scene, schematic, view === 'schematic', theme);
+      drawBoard(scene, schematic, view === 'schematic', theme, selectedRef);
     }
 
     // Requirement 13 — if it moves, it is live. A finished cast is not live, so the
@@ -95,19 +107,38 @@ export function CastView({
     renderer.render(scene, camera);
 
     let dragging = false;
+    let moved = false;
     let lastX = 0;
+    let startX = 0;
+    let startY = 0;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
     const onDown = (event: PointerEvent) => {
       dragging = true;
+      moved = false;
       lastX = event.clientX;
+      startX = event.clientX;
+      startY = event.clientY;
     };
     const onMove = (event: PointerEvent) => {
       if (!dragging) return;
+      if (Math.hypot(event.clientX - startX, event.clientY - startY) > 4) moved = true;
       scene.rotation.y += (event.clientX - lastX) * 0.01;
       lastX = event.clientX;
       renderer.render(scene, camera);
     };
-    const onUp = () => {
+    const onUp = (event: PointerEvent) => {
+      // pointerup is on the window so a drag can finish outside the canvas. A click on
+      // the schematic button must not clear the selected part.
+      const startedOnCanvas = dragging;
       dragging = false;
+      if (!startedOnCanvas || moved || view === 'die') return;
+      const bounds = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+      pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.intersectObjects(scene.children, false).find((item) => item.object.userData.ref);
+      onSelectRef.current(hit ? String(hit.object.userData.ref) : null);
     };
     renderer.domElement.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove);
@@ -120,7 +151,7 @@ export function CastView({
       renderer.dispose();
       node.replaceChildren();
     };
-  }, [view, schematic, weights, themeTick]);
+  }, [view, schematic, weights, themeTick, selectedRef]);
 
   return <div ref={host} className="cast-canvas" />;
 }
@@ -133,7 +164,13 @@ function schematicCamera(width: number, height: number): THREE.OrthographicCamer
   return camera;
 }
 
-function drawBoard(scene: THREE.Scene, schematic: CastSchematic, flat: boolean, theme: CastTheme): void {
+function drawBoard(
+  scene: THREE.Scene,
+  schematic: CastSchematic,
+  flat: boolean,
+  theme: CastTheme,
+  selectedRef: string | null,
+): void {
   const colors = castSceneColors(theme);
   const [boardW, boardH] = schematic.board_mm;
   const board = new THREE.Mesh(
@@ -145,14 +182,19 @@ function drawBoard(scene: THREE.Scene, schematic: CastSchematic, flat: boolean, 
 
   for (const part of schematic.parts) {
     const chip = part.ref === 'U1';
+    const selected = part.ref === selectedRef;
+    const dimmed = selectedRef !== null && !selected;
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(part.w, flat ? 0.6 : chip ? 2.8 : 2.2, part.h),
       new THREE.MeshStandardMaterial({
-        color: chip ? colors.chip : colors.part,
-        emissive: chip ? colors.chip : '#000000',
-        emissiveIntensity: chip ? (theme === 'light' ? 0.35 : 0.22) : 0,
+        color: selected ? colors.trace : chip ? colors.chip : colors.part,
+        emissive: selected || chip ? colors.chip : '#000000',
+        emissiveIntensity: selected ? 0.7 : chip ? (theme === 'light' ? 0.35 : 0.22) : 0,
+        transparent: dimmed,
+        opacity: dimmed ? 0.38 : 1,
       }),
     );
+    mesh.userData.ref = part.ref;
     mesh.position.set(part.x - boardW / 2, flat ? 0.6 : chip ? 2.7 : 2.4, boardH / 2 - part.y);
     scene.add(mesh);
   }

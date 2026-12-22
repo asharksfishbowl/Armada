@@ -10,7 +10,7 @@ import { useState } from 'react';
 
 import { CastView, type CastSchematic } from './CastView';
 import { Icon } from './Icon';
-import { castPackagePath, type CastViewName } from '../lib/castView';
+import { castPackagePath, estimateCastCost, type CastViewName, type CostLine } from '../lib/castView';
 import { ApiError, fetchCorpora } from '../lib/api';
 import { useAction, useResource } from '../lib/useResource';
 
@@ -28,6 +28,42 @@ interface CastRecord {
   };
   schematic: CastSchematic;
   weight_preview: number[];
+  board: {
+    width_mm: number;
+    height_mm: number;
+    layers: number;
+    material: string;
+    thickness_mm: number;
+    copper_oz: number;
+    finish_note: string;
+  };
+  performance: {
+    context: number;
+    embed: number;
+    hidden: number;
+    vocab: number;
+    steps: number;
+    final_loss: number;
+    parameter_count: number;
+    rom_bits: number;
+    rom_bytes: number;
+    weight_bits: number;
+    flash_bits: number;
+    flash_bytes: number;
+    flash_used_percent: number;
+    fpga_logic_cells: number;
+    fpga_ebr_kbits: number;
+    fpga_spram_kbits: number;
+    note: string;
+  };
+  cost_defaults: {
+    currency: string;
+    note: string;
+    fab_setup_usd: number;
+    fab_per_board_usd: number;
+    assembly_per_board_usd: number;
+    lines: { id: string; label: string; quantity: number; unit_usd: number }[];
+  };
 }
 
 async function postCast(corpusName: string): Promise<CastRecord> {
@@ -50,10 +86,29 @@ export function CastPanel() {
   const [corpusName, setCorpusName] = useState('');
   const [view, setView] = useState<CastViewName>('board');
   const [cast, setCast] = useState<CastRecord | null>(null);
+  const [selectedRef, setSelectedRef] = useState<string | null>(null);
+  const [boards, setBoards] = useState(5);
+  const [assembly, setAssembly] = useState(true);
+  const [fabSetup, setFabSetup] = useState(5);
+  const [fabEach, setFabEach] = useState(2.4);
+  const [assemblyEach, setAssemblyEach] = useState(8);
+  const [lines, setLines] = useState<CostLine[]>([]);
 
   const run = useAction(async (name: string) => {
     const next = await postCast(name);
     setCast(next);
+    setSelectedRef('U1');
+    setFabSetup(next.cost_defaults.fab_setup_usd);
+    setFabEach(next.cost_defaults.fab_per_board_usd);
+    setAssemblyEach(next.cost_defaults.assembly_per_board_usd);
+    setLines(
+      next.cost_defaults.lines.map((line) => ({
+        id: line.id,
+        label: line.label,
+        quantity: line.quantity,
+        unitUsd: line.unit_usd,
+      })),
+    );
   });
 
   const rows = corpora.data ?? [];
@@ -161,16 +216,218 @@ export function CastPanel() {
               Download PCBWay zip
             </a>
           </div>
-          <CastView view={view} schematic={cast.schematic} weights={cast.weight_preview} />
-          {view === 'schematic' ? (
-            <p className="text-body-sm" style={{ color: 'var(--fg-muted)', marginTop: 'var(--space-2)' }}>
-              {cast.schematic.parts.map((part) => `${part.ref} ${part.label}`).join(' · ')}
-              {' · '}
-              {cast.schematic.nets.map((net) => net.name).join(', ')}
-            </p>
-          ) : null}
+          <div className="cast-stage">
+            <CastView
+              view={view}
+              schematic={cast.schematic}
+              weights={cast.weight_preview}
+              selectedRef={selectedRef}
+              onSelect={setSelectedRef}
+            />
+            <aside className="cast-legend" aria-label="Chip legend">
+              <h3 className="text-body-sm" style={{ margin: '0 0 var(--space-2)' }}>
+                Legend
+              </h3>
+              <p className="text-micro" style={{ color: 'var(--fg-muted)', margin: '0 0 var(--space-2)' }}>
+                Select a part on the board or in this list to highlight it.
+              </p>
+              {selectedRef ? <PartDetail part={cast.schematic.parts.find((part) => part.ref === selectedRef)} /> : null}
+              <ul className="cast-legend-list">
+                {cast.schematic.parts.map((part) => (
+                  <li key={part.ref}>
+                    <button
+                      type="button"
+                      className={selectedRef === part.ref ? 'cast-legend-item cast-legend-item-active' : 'cast-legend-item'}
+                      onClick={() => {
+                        setSelectedRef(part.ref);
+                        if (view === 'die') setView('board');
+                      }}
+                    >
+                      <span className={part.ref === 'U1' ? 'cast-swatch cast-swatch-chip' : 'cast-swatch'} />
+                      <span>
+                        <strong>{part.ref}</strong> {part.label}
+                        <span className="cast-legend-role">{part.role ?? 'Part'}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          </div>
+
+          <div className="cast-specs">
+            <section>
+              <h3 className="text-body-sm">Board specs</h3>
+              <dl className="cast-spec-list">
+                <div><dt>Size</dt><dd>{cast.board.width_mm} × {cast.board.height_mm} mm</dd></div>
+                <div><dt>Stack</dt><dd>{cast.board.layers} layers, {cast.board.material}, {cast.board.thickness_mm} mm, {cast.board.copper_oz} oz copper</dd></div>
+                <div><dt>Nets</dt><dd>{cast.schematic.nets.map((net) => net.name).join(', ')}</dd></div>
+              </dl>
+              <p className="text-micro" style={{ color: 'var(--fg-muted)' }}>{cast.board.finish_note}</p>
+            </section>
+            <section>
+              <h3 className="text-body-sm">Performance</h3>
+              <dl className="cast-spec-list">
+                <div><dt>Model</dt><dd>{cast.performance.context}-character context, embed {cast.performance.embed}, hidden {cast.performance.hidden}, vocab {cast.performance.vocab}</dd></div>
+                <div><dt>Training</dt><dd>{cast.performance.steps} steps, loss {cast.performance.final_loss.toFixed(3)}</dd></div>
+                <div><dt>Weights</dt><dd>{cast.performance.parameter_count.toLocaleString()} int{cast.performance.weight_bits} values, {cast.performance.rom_bits.toLocaleString()} ROM bits ({cast.performance.rom_bytes.toLocaleString()} bytes)</dd></div>
+                <div><dt>Flash</dt><dd>{cast.performance.flash_used_percent}% of the {cast.performance.flash_bytes.toLocaleString()} byte SPI flash</dd></div>
+                <div><dt>FPGA</dt><dd>{cast.performance.fpga_logic_cells.toLocaleString()} logic cells, {cast.performance.fpga_ebr_kbits} Kbit block RAM, {cast.performance.fpga_spram_kbits.toLocaleString()} Kbit single-port RAM</dd></div>
+              </dl>
+              <p className="text-micro" style={{ color: 'var(--fg-muted)' }}>{cast.performance.note}</p>
+            </section>
+          </div>
+
+          <CostCalculator
+            note={cast.cost_defaults.note}
+            currency={cast.cost_defaults.currency}
+            boards={boards}
+            assembly={assembly}
+            fabSetup={fabSetup}
+            fabEach={fabEach}
+            assemblyEach={assemblyEach}
+            lines={lines}
+            onBoards={setBoards}
+            onAssembly={setAssembly}
+            onFabSetup={setFabSetup}
+            onFabEach={setFabEach}
+            onAssemblyEach={setAssemblyEach}
+            onLines={setLines}
+          />
         </div>
       ) : null}
+    </section>
+  );
+}
+
+function PartDetail({ part }: { part: CastSchematic['parts'][number] | undefined }) {
+  if (!part) return null;
+  return (
+    <div className="cast-part-detail">
+      <p className="text-body-sm" style={{ margin: '0 0 var(--space-1)' }}>
+        <strong>{part.ref}</strong> {part.label}
+      </p>
+      <p className="text-micro" style={{ color: 'var(--fg-muted)', margin: '0 0 var(--space-2)' }}>
+        {part.function}
+      </p>
+      <p className="text-micro" style={{ margin: 0 }}>
+        {part.manufacturer} {part.mpn} · {part.package}
+      </p>
+      {part.specs ? (
+        <ul className="cast-part-specs">
+          {part.specs.map((spec) => (
+            <li key={spec}>{spec}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function CostCalculator({
+  note,
+  currency,
+  boards,
+  assembly,
+  fabSetup,
+  fabEach,
+  assemblyEach,
+  lines,
+  onBoards,
+  onAssembly,
+  onFabSetup,
+  onFabEach,
+  onAssemblyEach,
+  onLines,
+}: {
+  note: string;
+  currency: string;
+  boards: number;
+  assembly: boolean;
+  fabSetup: number;
+  fabEach: number;
+  assemblyEach: number;
+  lines: CostLine[];
+  onBoards: (value: number) => void;
+  onAssembly: (value: boolean) => void;
+  onFabSetup: (value: number) => void;
+  onFabEach: (value: number) => void;
+  onAssemblyEach: (value: number) => void;
+  onLines: (value: CostLine[]) => void;
+}) {
+  const estimate = estimateCastCost({
+    boards,
+    assembly,
+    lines,
+    fabSetupUsd: fabSetup,
+    fabPerBoardUsd: fabEach,
+    assemblyPerBoardUsd: assemblyEach,
+  });
+
+  return (
+    <section className="cast-cost">
+      <h3 className="text-body-sm">Cost calculator</h3>
+      <p className="text-micro" style={{ color: 'var(--fg-muted)' }}>{note}</p>
+      <div className="cast-cost-controls">
+        <label className="text-body-sm">
+          Boards
+          <input className="input" type="number" min={1} value={boards} onChange={(event) => onBoards(Number(event.target.value))} />
+        </label>
+        <label className="text-body-sm">
+          Fab setup
+          <input className="input" type="number" min={0} step="0.01" value={fabSetup} onChange={(event) => onFabSetup(Number(event.target.value))} />
+        </label>
+        <label className="text-body-sm">
+          Fab each
+          <input className="input" type="number" min={0} step="0.01" value={fabEach} onChange={(event) => onFabEach(Number(event.target.value))} />
+        </label>
+        <label className="text-body-sm cast-cost-check">
+          <input type="checkbox" checked={assembly} onChange={(event) => onAssembly(event.target.checked)} />
+          Include assembly
+        </label>
+        <label className="text-body-sm">
+          Assembly each
+          <input className="input" type="number" min={0} step="0.01" value={assemblyEach} disabled={!assembly} onChange={(event) => onAssemblyEach(Number(event.target.value))} />
+        </label>
+      </div>
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th>Part</th>
+            <th>Qty / board</th>
+            <th>Unit {currency}</th>
+            <th>Line {currency}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line) => (
+            <tr key={line.id}>
+              <td>{line.label}</td>
+              <td>{line.quantity}</td>
+              <td>
+                <input
+                  className="input"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={line.unitUsd}
+                  aria-label={`${line.label} unit price`}
+                  onChange={(event) =>
+                    onLines(lines.map((item) => (item.id === line.id ? { ...item, unitUsd: Number(event.target.value) } : item)))
+                  }
+                />
+              </td>
+              <td>{(line.quantity * line.unitUsd * Math.max(1, boards)).toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <dl className="cast-spec-list">
+        <div><dt>Parts</dt><dd>{estimate.partsUsd.toFixed(2)} {currency}</dd></div>
+        <div><dt>Fabrication</dt><dd>{estimate.fabUsd.toFixed(2)} {currency}</dd></div>
+        <div><dt>Assembly</dt><dd>{estimate.assemblyUsd.toFixed(2)} {currency}</dd></div>
+        <div><dt>Total</dt><dd>{estimate.totalUsd.toFixed(2)} {currency} · {estimate.perBoardUsd.toFixed(2)} per board</dd></div>
+      </dl>
     </section>
   );
 }

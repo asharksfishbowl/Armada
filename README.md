@@ -108,7 +108,7 @@ These hold across every spec. Changing one changes all of them.
 6. **Every Run terminates.** Four budgets plus a no-progress detector.
 7. **Zero external spend on the default path.**
 
-Casting a Corpus from the Models page writes a PCBWay zip under the forge data volume. The zip is a carrier-board order: Gerbers, drill, BOM, CPL, and the int4 weight image. PCBWay builds that board. It does not fabricate a custom ASIC, and a shortlist BaseModel does not fit the carrier ROM.
+Casting a Corpus from the Models page writes a PCBWay zip under the forge data volume. The zip is a carrier-board order: Gerbers, drill, BOM, CPL, and the int4 weight image. The viewer lists each chip, highlights the selected part, and shows board specs, model performance, and a planning cost estimate. PCBWay builds that board. It does not fabricate a custom ASIC, and a shortlist BaseModel does not fit the carrier ROM. The cost figures are estimates, not a PCBWay quote.
 
 ---
 

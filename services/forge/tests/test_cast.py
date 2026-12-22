@@ -10,7 +10,7 @@ import io
 import json
 import zipfile
 
-from armada_forge.cast.board import bom_csv, cpl_csv, gerber_files, schematic
+from armada_forge.cast.board import bom_csv, cost_defaults, cpl_csv, gerber_files, schematic
 from armada_forge.cast.model import train_and_harden
 from armada_forge.cast.package import build_zip
 
@@ -78,6 +78,11 @@ def test_posted_text_cast_is_stored_and_downloadable(tmp_path, monkeypatch) -> N
     assert created["source"]["kind"] == "text"
     assert "weights" not in created["model"]
     assert "does not fabricate a custom ASIC" in created["limitation"]
+    assert created["board"]["layers"] == 2
+    assert created["performance"]["fpga_logic_cells"] == 5280
+    assert created["performance"]["flash_bits"] == 16 * 1024 * 1024
+    assert created["performance"]["rom_bits"] == created["model"]["rom_bits"]
+    assert created["cost_defaults"]["currency"] == "USD"
     assert list_casts()[0]["cast_id"] == created["cast_id"]
     assert get_cast(created["cast_id"])["name"] == created["name"]
     package = download_cast(created["cast_id"])
@@ -104,3 +109,7 @@ def test_gerber_set_and_assembly_tables_are_complete() -> None:
     parts = drawing["parts"]
     assert isinstance(parts, list)
     assert any(isinstance(part, dict) and part.get("ref") == "U1" for part in parts)
+    fpga = next(part for part in parts if isinstance(part, dict) and part.get("ref") == "U1")
+    assert fpga["mpn"] == "ICE40UP5K-SG48I"
+    assert "5,280 logic cells" in fpga["specs"]
+    assert "not a quote" in cost_defaults()["note"]

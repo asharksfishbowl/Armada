@@ -8,6 +8,48 @@
 export type CastViewName = 'board' | 'die' | 'schematic';
 export type CastTheme = 'dark' | 'light';
 
+export interface CostLine {
+  id: string;
+  label: string;
+  quantity: number;
+  unitUsd: number;
+}
+
+export interface CostEstimate {
+  partsUsd: number;
+  fabUsd: number;
+  assemblyUsd: number;
+  totalUsd: number;
+  perBoardUsd: number;
+}
+
+/** Planning total for a carrier order. Prices are estimates the operator can edit. */
+export function estimateCastCost(input: {
+  boards: number;
+  assembly: boolean;
+  lines: CostLine[];
+  fabSetupUsd: number;
+  fabPerBoardUsd: number;
+  assemblyPerBoardUsd: number;
+}): CostEstimate {
+  const boards = Math.max(1, Math.floor(input.boards) || 1);
+  const partsUsd = input.lines.reduce((sum, line) => sum + line.quantity * line.unitUsd, 0) * boards;
+  const fabUsd = input.fabSetupUsd + input.fabPerBoardUsd * boards;
+  const assemblyUsd = input.assembly ? input.assemblyPerBoardUsd * boards : 0;
+  const totalUsd = partsUsd + fabUsd + assemblyUsd;
+  return {
+    partsUsd: roundMoney(partsUsd),
+    fabUsd: roundMoney(fabUsd),
+    assemblyUsd: roundMoney(assemblyUsd),
+    totalUsd: roundMoney(totalUsd),
+    perBoardUsd: roundMoney(totalUsd / boards),
+  };
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 export function castPackagePath(castId: string): string {
   return `/forge/casts/${encodeURIComponent(castId)}/package`;
 }

@@ -19,7 +19,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from armada_forge import db
-from armada_forge.cast.board import schematic
+from armada_forge.cast.board import board_spec, cost_defaults, schematic
 from armada_forge.cast.model import train_and_harden
 from armada_forge.cast.package import build_zip
 
@@ -68,6 +68,34 @@ def _public(record: dict[str, Any]) -> dict[str, Any]:
         "model": model,
         "schematic": record["schematic"],
         "weight_preview": record["weight_preview"],
+        "board": board_spec(),
+        "performance": _performance(model),
+        "cost_defaults": cost_defaults(),
+    }
+
+
+def _performance(model: dict[str, Any]) -> dict[str, Any]:
+    architecture = model.get("architecture") or {}
+    rom_bits = int(model.get("rom_bits") or 0)
+    flash_bits = 16 * 1024 * 1024
+    return {
+        "context": architecture.get("context"),
+        "embed": architecture.get("embed"),
+        "hidden": architecture.get("hidden"),
+        "vocab": architecture.get("vocab"),
+        "steps": model.get("steps"),
+        "final_loss": model.get("final_loss"),
+        "parameter_count": model.get("parameter_count"),
+        "rom_bits": rom_bits,
+        "rom_bytes": (rom_bits + 7) // 8,
+        "weight_bits": 4,
+        "flash_bits": flash_bits,
+        "flash_bytes": flash_bits // 8,
+        "flash_used_percent": round((rom_bits / flash_bits) * 100, 4) if flash_bits else 0,
+        "fpga_logic_cells": 5280,
+        "fpga_ebr_kbits": 120,
+        "fpga_spram_kbits": 1024,
+        "note": "These figures describe the board-scale character model and the carrier parts. They are not BaseModel throughput.",
     }
 
 
