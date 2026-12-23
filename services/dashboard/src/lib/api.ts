@@ -549,7 +549,7 @@ export interface AdapterDetail extends AdapterRow {
     error: string | null;
   } | null;
   evaluation_skipped_reason?: string;
-  limitations: string[];
+  limitations: { id: string; detail: string }[];
 }
 
 export const fetchAdapters = () => get<AdapterRow[]>(`${FORGE}/adapters`);

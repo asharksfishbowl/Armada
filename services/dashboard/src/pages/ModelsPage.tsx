@@ -306,8 +306,8 @@ function AdapterDrawer({
                 );
               })
             )}
-            {(adapter.limitations ?? []).map((line) => (
-              <p key={line} className="text-body-sm" style={{ color: 'var(--fg-muted)' }}>{line}</p>
+            {(adapter.limitations ?? []).map((limitation) => (
+              <p key={limitation.id} className="text-body-sm" style={{ color: 'var(--fg-muted)' }}>{limitation.detail}</p>
             ))}
           </DrawerSection>
         </>
