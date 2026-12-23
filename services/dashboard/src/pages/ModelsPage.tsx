@@ -28,6 +28,7 @@ import { Link } from 'react-router-dom';
 
 import { CastPanel } from '../components/CastPanel';
 import { RackPanel } from '../components/RackPanel';
+import { ReasonerPanel } from '../components/ReasonerPanel';
 import { Icon } from '../components/Icon';
 import { Tip } from '../components/Tip';
 import { MODEL_COLUMN_TIPS } from '../lib/knowledge';
@@ -228,6 +229,7 @@ export function ModelsPage() {
 
           <CastPanel />
           <RackPanel models={rows} />
+          <ReasonerPanel />
         </>
       )}
     </>

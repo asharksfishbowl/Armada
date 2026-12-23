@@ -805,6 +805,23 @@ textarea.input { height: auto; padding: var(--space-2); line-height: var(--leadi
   width: 100%;
 }
 
+.reasoner-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.reasoner-pair label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--fg-muted);
+}
+.reasoner-pair .input {
+  width: 100%;
+  resize: vertical;
+}
+
 .corpus-map-canvas {
   margin-top: var(--space-3);
   border: 1px solid var(--line);

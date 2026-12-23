@@ -21,6 +21,8 @@
  * and deliberately no environment variable to get wrong.
  */
 
+import type { ReasonerStatus } from './reasoner';
+
 /** The forge lives behind this prefix, stripped by the proxy. See nginx.conf. */
 const FORGE = '/forge';
 
@@ -551,6 +553,13 @@ export interface AdapterDetail extends AdapterRow {
   evaluation_skipped_reason?: string;
   limitations: { id: string; detail: string }[];
 }
+
+const REASONER = `${FORGE}/demos/geometric-reasoner`;
+
+export const fetchReasoner = () => get<ReasonerStatus>(REASONER);
+export const downloadReasoner = () => post<ReasonerStatus>(`${REASONER}/download`, { accept_terms: true });
+export const removeReasoner = () => del<ReasonerStatus>(REASONER);
+export const askReasoner = (question: string) => post<{ answer: string }>(`${REASONER}/ask`, { question });
 
 export const fetchAdapters = () => get<AdapterRow[]>(`${FORGE}/adapters`);
 

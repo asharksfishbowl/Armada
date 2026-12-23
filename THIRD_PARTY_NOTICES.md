@@ -171,17 +171,18 @@ Apache 2.0 is compatible with proprietary use. If Colibri source is ever include
 
 ---
 
-## Sophontic (referenced, not included)
+## Sophontic (optional download, not included)
 
-[References](docs/References.md) links to Sophontic's Geometric Reasoner. Armada includes none of its code, weights, or data, so no obligation is live. These terms apply if that changes:
+The Models page can download Sophontic's 124M Geometric Reasoner weights for a demo. The operator starts the download and must accept the licence first. The files come straight from their publishers. Armada's repository and images include none of Sophontic's code, weights, or data. See [References](docs/References.md).
 
 | Component | License | Notes |
 |---|---|---|
 | Papers, documentation, schemas, their own benchmark examples | CC-BY-4.0 | Attribution required. No patent or trademark rights |
 | Python packages, evaluation scripts, 124M checkpoints | BSD-3-Clause **with patent reservation** | **No patent license is granted.** Commercial and industrial patent rights are reserved by Sophontic Inc. |
+| GPT-2 `tokenizer.json`, downloaded with the weights | MIT | Published by OpenAI. Not a Sophontic file |
 | Frozen Arena records | Custom | Playback, verification, and publishing aggregate results are allowed. **Training, fine-tuning, reinforcement learning, or distillation on them needs written permission**, as does redistributing them as a standalone commercial dataset |
 
-**The patent reservation is the sharp edge.** Ordinary BSD-3-Clause is silent on patents; this version withholds them outright. Get advice or written permission from Sophontic before shipping their code or weights in Armada. Do not add the Arena records to a training dataset.
+**The patent reservation is the sharp edge.** Ordinary BSD-3-Clause is silent on patents; this version withholds them outright. Get advice or written permission from Sophontic before shipping their code or weights in Armada, or using the demo model commercially. Do not add the Arena records to a training dataset.
 
 Their name may not be used to endorse a derived product without written permission.
 

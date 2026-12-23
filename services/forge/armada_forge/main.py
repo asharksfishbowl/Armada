@@ -37,6 +37,7 @@ from fastapi.responses import JSONResponse
 from armada_forge import adapters, corpora, db, embed_api
 from armada_forge.cast import routes as cast_routes
 from armada_forge.datasets import routes as dataset_routes
+from armada_forge.demos import routes as demo_routes
 from armada_forge.eval.gate import Gate
 from armada_forge.registry import base_bindings, materialize, models as registry_models
 from armada_forge.config import ArmadaConfig, load_config_or_exit
@@ -186,6 +187,8 @@ app.include_router(adapters.router)
 # Board-scale cast: train a compact model from a Corpus, harden it to int4, and emit the
 # PCBWay carrier package. The BaseModel itself is not the silicon image.
 app.include_router(cast_routes.router)
+# Optional True/False reasoning demo. Downloads nothing until an operator asks it to.
+app.include_router(demo_routes.router)
 
 
 @app.get("/health")

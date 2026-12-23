@@ -162,6 +162,17 @@ def test_cast_routes_are_mounted() -> None:
     assert paths.index("/casts/boards") < paths.index("/casts/{cast_id}")
 
 
+def test_reasoner_demo_routes_are_mounted() -> None:
+    registered = _registered()
+    for method, path in [
+        ("GET", "/demos/geometric-reasoner"),
+        ("DELETE", "/demos/geometric-reasoner"),
+        ("POST", "/demos/geometric-reasoner/download"),
+        ("POST", "/demos/geometric-reasoner/ask"),
+    ]:
+        assert (method, path) in registered, f"{method} {path} is not registered on the app."
+
+
 def test_capabilities_uses_the_same_detection_the_backend_enforces() -> None:
     """R24/R24c — one detection function, not two.
 

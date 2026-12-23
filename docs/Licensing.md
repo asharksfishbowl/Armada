@@ -62,7 +62,7 @@ The one copyleft dependency. Fine as used — imported at runtime, user-replacea
 
 **Adding a dependency.** Permissive (MIT/BSD/Apache 2.0), fine. Copyleft (GPL/AGPL), stop — AGPL in particular would be incompatible with keeping a network-served Armada proprietary.
 
-**Using anything from [References](References.md).** Those projects are linked, not included. Sophontic reserves its patent rights, so check its entry in `THIRD_PARTY_NOTICES.md` first.
+**Using anything from [References](References.md).** Those projects are not included in Armada. The Models page can download Sophontic's model for a demo, once the operator accepts its licence. Sophontic reserves its patent rights, so check its entry in `THIRD_PARTY_NOTICES.md` first.
 
 **Before distributing anything.** Re-read `THIRD_PARTY_NOTICES.md`. Distribution is what activates nearly every obligation on this page.
 
