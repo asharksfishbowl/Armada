@@ -106,19 +106,21 @@ describe('R36/R37 — both shipped examples work on a FRESH installation', () =>
     assert.equal(result.resolved?.binding.tag, 'armada/qwen3-4b-instruct-base');
   });
 
-  test('harbormaster grants search_knowledge and finish, and binds harbor-lore', () => {
-    const result = validate(loadShipped('harbormaster'), ctx);
-    assert.deepEqual(result.errors, []);
-    assert.equal(result.resolved?.corpusId, 'c-3');
-    const snapshot = buildSnapshot(
-      result.definition!,
-      result.resolved!.binding,
-      result.resolved!.corpusId,
-      result.warnings,
-      ctx,
-    );
-    assert.deepEqual(snapshot.tools, ['finish', 'search_knowledge']);
-  });
+  for (const name of ['harbormaster', 'dockhand']) {
+    test(`${name} binds harbor-lore but is not given the search tool`, () => {
+      const result = validate(loadShipped(name), ctx);
+      assert.deepEqual(result.errors, []);
+      assert.equal(result.resolved?.corpusId, 'c-3');
+      const snapshot = buildSnapshot(
+        result.definition!,
+        result.resolved!.binding,
+        result.resolved!.corpusId,
+        result.warnings,
+        ctx,
+      );
+      assert.deepEqual(snapshot.tools, ['finish']);
+    });
+  }
 
   test('chef grants exactly read_file, write_file, search_knowledge, finish', () => {
     const result = validate(loadShipped('chef'), ctx);

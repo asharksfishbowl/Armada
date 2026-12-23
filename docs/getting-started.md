@@ -176,7 +176,8 @@ Once every service is healthy:
    **Harbor NPC example.** Mira the harbormaster and Pell the dockhand are game NPCs.
    Upload `examples/harbor-npc/saltmere.md`, `mira.md`, and `pell.md` to the `harbor-lore`
    corpus and ingest them. That gives both NPCs the harbor rules, including how they talk
-   with a player and with each other. To train the conversational behavior, upload
+   with a player and with each other. Mira does not name a berth until someone tells
+   her one is free, and she does not give a clock time. To train the conversational behavior, upload
    `examples/harbor-npc/conversations.jsonl` on Training and launch a named run. On a CPU
    install that run is a smoke test and cannot be promoted. A conversation the game can
    serve needs a BaseModel, or a promoted Adapter from a quality run.
