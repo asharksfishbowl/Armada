@@ -54,6 +54,42 @@ BSD 3-Clause code and weights, **with all patent rights reserved**. Read [Third-
 
 ---
 
+## Krafton: Raon-1 Nano
+
+[Raon-1 Nano](https://huggingface.co/KRAFTON/Raon-1-nano) is a small chat model from Krafton, published under Apache 2.0. We compared it with Qwen3-4B as a possible BaseModel in December 2026. **Decision: keep Qwen3-4B.** Raon-1 Nano is not in `config/base-models.yaml`, and nothing in Armada downloads it.
+
+| Link | What it is |
+|---|---|
+| [Raon-1-nano](https://huggingface.co/KRAFTON/Raon-1-nano) · [GGUF files](https://huggingface.co/KRAFTON/Raon-1-nano-gguf) | Weights and model card |
+| [Article](https://www.mindstudio.ai/blog/raon-1-nano-local-llm) | The introduction that led here |
+| [MoE-to-Dense paper](https://arxiv.org/abs/2605.28207) | The method behind it |
+| [llama.cpp #32200](https://github.com/ggml-org/llama.cpp/pull/32200) | Support in standard llama.cpp, still open when we checked |
+
+### What we checked
+
+Both models ran as 4-bit files on the same 4-core CPU, in Krafton's build of llama.cpp. The Qwen model was Qwen3-4B-Instruct-2507. The harbor lore was pasted into the prompt, not sent through Armada's agent loop.
+
+| | Raon-1 Nano | Qwen3-4B Instruct |
+|---|---|---|
+| Speed | about 15 tokens/s | about 7 tokens/s |
+| [Fact-change](Configuration.md#the-fact-change-test) pairs | 48 of 48 | 48 of 48 |
+| Berth-length questions | 20 of 20 with thinking on, 14 of 20 with thinking off | 20 of 20 |
+| Nine lines of harbor dialogue | Often lost track of who was speaking, and read its instructions aloud | Stayed in character, but invented a ferry time and said berth nine was taken |
+
+These are small samples. The dialogue row is our reading of one or two replies per line, not a score. Raon's 8-bit file also got 20 of 20 on the berth-length questions, and made the same kind of dialogue mistakes.
+
+The harbor comparison used Qwen3-4B-Instruct-2507, the model named by `hf_id` in `config/base-models.yaml`. That entry's `serving_ref` is `qwen3:4b`, which is the Thinking build, not the Instruct build. The later harbor prompt check used the Instruct model in Ollama.
+
+### Why Qwen3-4B stays
+
+- **Dialogue.** Raon is about twice as fast, but it was worse at staying in character, which is what the harbor Agents need.
+- **Serving.** Armada serves models through Ollama, and Raon was not in Ollama's library.
+- **Training.** Krafton's instructions need `trust_remote_code` and Transformers 5.16.1. Forge pins 4.51.3. We did not try to train it.
+
+Look at it again once standard llama.cpp and Ollama can run it.
+
+---
+
 ## Papers by Julian D. Michels, PhD
 
 Further reading on AI, alignment, and cybernetics. They are the author's own positions. Armada's design does not depend on them and does not endorse them.
