@@ -167,6 +167,9 @@ Once every service is healthy:
    than an error** — they are runnable immediately, with retrieval returning nothing until
    you ingest.
 
+   A fourth empty Corpus, `michels-papers`, is for the papers listed in
+   [References](References.md#papers-by-julian-d-michels-phd). No shipped Agent uses it.
+
    `chef.yaml` is not decorative. It is the evidence that no field in the Agent schema
    privileges software engineering.
 

@@ -16,8 +16,8 @@
  * doing its job rather than being unused.
  *
  * THE FIRST-RUN STATE IS NOT EMPTY (Requirement 97). Agent Definition R36 seeds
- * `frontend-docs`, `recipes`, and `harbor-lore` with ZERO sources. Each row's chunk-count cell renders
- * `0 chunks` in --status-warn at weight 400 with an inline `Add source` action, and a hint
+ * `frontend-docs`, `recipes`, `harbor-lore`, and `michels-papers` with ZERO sources. Each row's
+ * chunk-count cell renders `0 chunks` in --status-warn at weight 400 with an inline `Add source` action, and a hint
  * bar above the table explains that retrieval returns nothing until a source is added and
  * ingested. An empty-state component here would be wrong — the table has rows.
  */

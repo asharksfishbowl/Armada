@@ -38,3 +38,11 @@ corpora:
     description: >-
       Saltmere harbor lore for the harbormaster and dockhand NPCs. Seeded empty;
       upload the documents in examples/harbor-npc and ingest to populate it.
+
+  # Not referenced by a shipped agent. The four papers listed in docs/References.md. They
+  # are not in this repository, and their hosts refuse automated downloads, so the operator
+  # saves the PDFs from a browser and uploads them.
+  - name: michels-papers
+    description: >-
+      Four papers by Julian D. Michels on AI, alignment, and cybernetics. Seeded empty;
+      save the PDFs linked in docs/References.md, then upload and ingest them here.
