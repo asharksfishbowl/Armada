@@ -27,6 +27,18 @@ mode: mechanical
 # prove the pipeline end to end at zero cost.
 eval_fraction: 0.1
 
+# The fact-change test. It asks a question twice with one record changed, and checks that
+# the answer changes only when it should. It runs in-process in both modes, with no teacher.
+#
+# `pairs` is the count of EACH kind (answer must change, answer must hold). 0 turns it off.
+#
+# `blocks_promotion: false` records the scores beside the others and leaves the promotion
+# decision alone. Set it to true to also reject an Adapter that scores below its BaseModel.
+# With this few pairs, one unlucky answer is enough to do that, so raise `pairs` first.
+fact_change:
+  pairs: 24
+  blocks_promotion: false
+
 # ── Why both modes generate in-process (roadmap F1, F2) ──────────────────────
 #
 # F1: R34 as written requires generating from the candidate Adapter "using armada-models

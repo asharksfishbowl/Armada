@@ -65,6 +65,9 @@ VALID_TOOL_FORMATS: frozenset[str] = frozenset({"json_schema", "hermes"})
 VALID_EVAL_MODES: frozenset[str] = frozenset({"mechanical", "judge"})
 VALID_TEACHER_PROVIDERS: frozenset[str] = frozenset({"none", "local", "remote"})
 
+# Each pair costs four completions per gate, two for each side.
+MAX_FACT_PAIRS = 200
+
 
 class ConfigError(Exception):
     """A startup-fatal configuration fault.
@@ -265,6 +268,28 @@ def _validate_teacher_and_eval(
             f"config/eval.yaml: `eval_fraction` is {fraction!r}; it must be strictly "
             "between 0 and 1 — 0 reserves no held-out set for the gate to score, and 1 "
             "leaves nothing to train on"
+        )
+
+    _validate_fact_change(eval_config.get("fact_change"), errors)
+
+
+def _validate_fact_change(settings: Any, errors: list[str]) -> None:
+    """The fact-change test's settings. The whole block is optional; absent means off."""
+    if settings is None:
+        return
+    where = "config/eval.yaml: `fact_change"
+    if not isinstance(settings, dict):
+        errors.append(f"{where}` must be a mapping with `pairs` and `blocks_promotion`")
+        return
+    pairs = settings.get("pairs", 0)
+    if not isinstance(pairs, int) or isinstance(pairs, bool) or not 0 <= pairs <= MAX_FACT_PAIRS:
+        errors.append(f"{where}.pairs` is {pairs!r}; it must be an integer from 0 (off) to {MAX_FACT_PAIRS}")
+    blocks = settings.get("blocks_promotion", False)
+    if not isinstance(blocks, bool):
+        errors.append(f"{where}.blocks_promotion` is {blocks!r}; it must be true or false")
+    elif blocks and pairs == 0:
+        errors.append(
+            f"{where}.blocks_promotion` is true while `pairs` is 0, so the test it relies on never runs"
         )
 
 

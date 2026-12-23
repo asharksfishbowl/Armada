@@ -148,7 +148,13 @@ export function scorePairs(
   baseline: Record<string, number | null> | null | undefined,
 ): ScorePair[] {
   if (!candidate || !baseline) return [];
-  const metrics = ['tool_call_validity', 'held_out_perplexity', 'task_success_rate'];
+  const metrics = [
+    'tool_call_validity',
+    'held_out_perplexity',
+    'task_success_rate',
+    'fact_change_rate',
+    'fact_hold_rate',
+  ];
   return metrics.flatMap((metric) => {
     const left = candidate[metric];
     const right = baseline[metric];

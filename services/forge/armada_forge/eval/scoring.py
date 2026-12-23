@@ -30,7 +30,7 @@ GREEDY_MAX_NEW_TOKENS = 256
 class Scorer(Protocol):
     """What the gate needs from a model. Two implementations: real, and a test double."""
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, max_new_tokens: int = GREEDY_MAX_NEW_TOKENS) -> str:
         """A completion for `prompt`, greedily decoded."""
 
     def perplexity(self, text: str) -> float:
@@ -84,7 +84,7 @@ class InProcessScorer:
         self._model, self._tokenizer = model, tokenizer
         return model, tokenizer
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, max_new_tokens: int = GREEDY_MAX_NEW_TOKENS) -> str:
         import torch  # type: ignore[import-not-found]
 
         model, tokenizer = self._load()
@@ -92,7 +92,7 @@ class InProcessScorer:
         with torch.no_grad():
             output = model.generate(
                 **inputs,
-                max_new_tokens=GREEDY_MAX_NEW_TOKENS,
+                max_new_tokens=max_new_tokens,
                 # GREEDY. `do_sample=True` would make the two sides differ by luck.
                 do_sample=False,
                 pad_token_id=tokenizer.pad_token_id,

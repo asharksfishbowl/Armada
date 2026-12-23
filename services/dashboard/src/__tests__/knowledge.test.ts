@@ -22,6 +22,8 @@ test('the knowledge page explains models and the carrier cast', () => {
   assert.match(text, /buck inductor/);
   assert.match(text, /fitted by hand/);
   assert.match(text, /does not include a PCIe endpoint bitstream/);
+  assert.match(text, /fact_change\.blocks_promotion/);
+  assert.match(text, /cannot chat or run an Agent/);
   assert.doesNotMatch(text, /Armada does not build the PCIe card/);
   assert.doesNotMatch(text, /not part of this dashboard build/);
 });

@@ -75,6 +75,9 @@ Also carries `distillation.max_chunks`, `distillation.pairs_per_chunk`, `distill
 ```yaml
 mode: mechanical    # mechanical | judge
 eval_fraction: 0.1  # held-out fraction reserved by the split
+fact_change:
+  pairs: 24                 # of each kind; 0 turns the test off
+  blocks_promotion: false   # true also rejects an Adapter that scores below its BaseModel
 ```
 
 | Mode | Metrics | Teacher required |
@@ -85,6 +88,21 @@ eval_fraction: 0.1  # held-out fraction reserved by the split
 Both modes generate completions **in-process**, not through Ollama. Two reasons, and neither is incidental: at gate time an unpromoted candidate has no GGUF and no Ollama tag, so generating through the model server is circular; and generating the baseline through Ollama would compare a quantized baseline against an fp16 candidate, letting the quantization delta swamp the adapter delta. The gate would measure the wrong thing and reject good adapters.
 
 Perplexity is not computable through Ollama at all — it returns no per-token logprobs.
+
+### The fact-change test
+
+Both modes also ask generated questions twice, with one record changed. No teacher is needed.
+
+| Metric | Counts a pair when |
+|---|---|
+| `fact_change_rate` | The deciding fact changed, and both answers are right |
+| `fact_hold_rate` | An unrelated fact changed, and both answers are right |
+
+The records are made up by Armada and are the same on every run. They test whether a model reads what it is given, not whether it knows your Corpus.
+
+**The scores do not affect promotion by default.** With 24 pairs of each kind, one unlucky answer is enough to put a good Adapter below its BaseModel. Raise `pairs` (200 at most) before you set `blocks_promotion: true`.
+
+The test adds time. With `qwen3-0.6b` on a CPU, a whole gate run with 24 pairs of each kind and one held-out sample took 218 seconds.
 
 ---
 

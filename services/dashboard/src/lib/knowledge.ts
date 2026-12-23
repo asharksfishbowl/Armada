@@ -99,6 +99,15 @@ export const KNOWLEDGE_SECTIONS: KnowledgeSection[] = [
     ],
   },
   {
+    id: 'fact-change',
+    title: 'Does the model use its facts?',
+    body: [
+      'Evaluation asks each question twice with one record changed. When the deciding fact changes, the answer must change. When an unrelated fact changes, the answer must stay the same. Both answers have to be right for the pair to count.',
+      'The scores appear beside the others on an evaluated Adapter. They do not affect promotion unless fact_change.blocks_promotion is true in config/eval.yaml. A smoke Adapter is never evaluated, so it has no scores.',
+      'The Geometric Reasoner on the Models page is a separate demo of the same idea. It is a research model from Sophontic that answers True/False puzzles. It cannot chat or run an Agent, and its licence grants no patent rights.',
+    ],
+  },
+  {
     id: 'agents',
     title: 'Agents, teams, and runs',
     body: [

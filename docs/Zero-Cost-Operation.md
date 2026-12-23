@@ -74,6 +74,8 @@ Fixing that would mean quantizing before evaluating — but quantization happens
 
 **Its held-out set comes from the training distribution.** The split is reserved from the same dataset the adapter trained on, so perplexity measures fit to that distribution, not generalization to the task. And `tool_call_validity` is null whenever the held-out samples presented no tool schemas — the common case for operator-supplied JSONL — which leaves the default gate resting on a single in-distribution perplexity comparison.
 
+**It also reports whether the model uses the facts it is given.** The [fact-change test](Configuration.md#the-fact-change-test) scores this for the Adapter and its BaseModel at no cost. By default it is information for you and does not decide promotion.
+
 **So a mechanical pass means: this training run did not damage the model.** It is a regression check, not evidence the adapter is better at the job. That is a real and useful thing to know, and it costs nothing. It is not a quality bar.
 
 For an actual quality bar: supply a held-out set drawn from outside the training data, or enable judge mode. Both are described in [Configuration](Configuration.md).

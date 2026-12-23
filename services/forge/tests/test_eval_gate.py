@@ -86,7 +86,7 @@ class FakeScorer:
         self.scored = 0
         FakeScorer.instances.append(self)
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, max_new_tokens: int = 256) -> str:
         self.generated += 1
         return self._completion
 

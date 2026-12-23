@@ -306,6 +306,13 @@ function AdapterDrawer({
                 );
               })
             )}
+            {pairs.some((pair) => pair.metric === 'fact_change_rate') ? (
+              <p className="text-body-sm" style={{ color: 'var(--fg-muted)' }}>
+                fact_change_rate is how often the answer changed correctly when the deciding fact
+                changed. fact_hold_rate is how often it stayed correct when an unrelated fact
+                changed. Both use generated records, not this Corpus.
+              </p>
+            ) : null}
             {(adapter.limitations ?? []).map((limitation) => (
               <p key={limitation.id} className="text-body-sm" style={{ color: 'var(--fg-muted)' }}>{limitation.detail}</p>
             ))}

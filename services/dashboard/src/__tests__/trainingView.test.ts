@@ -54,6 +54,18 @@ test('a model name matches the stored training name', () => {
   assert.equal(MODEL_NAME.test('Kitchen Notes'), false);
 });
 
+test('fact-change scores are compared, higher is better, and absent when not run', () => {
+  const pairs = scorePairs(
+    { fact_change_rate: 0.75, fact_hold_rate: 0.5, fact_pairs: 48 },
+    { fact_change_rate: 0.5, fact_hold_rate: 0.75, fact_pairs: 48 },
+  );
+  assert.deepEqual(pairs.map((pair) => [pair.metric, pair.delta]), [
+    ['fact_change_rate', 0.25],
+    ['fact_hold_rate', -0.25],
+  ]);
+  assert.deepEqual(scorePairs({ task_success_rate: null }, { task_success_rate: null }), []);
+});
+
 test('score pairs call out a perplexity drop as a positive delta', () => {
   const pairs = scorePairs(
     { held_out_perplexity: 8, tool_call_validity: 0.9 },

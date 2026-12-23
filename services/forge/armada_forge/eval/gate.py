@@ -12,6 +12,8 @@ R35's COMPARISON, EXACTLY:
   tool_call_validity   candidate >= baseline   (both modes)
   held_out_perplexity  candidate <= baseline   (mechanical mode)
   task_success_rate    candidate >= baseline   (judge mode)
+  fact_change_rate, fact_hold_rate   candidate >= baseline, ONLY when config/eval.yaml sets
+                       `fact_change.blocks_promotion`. Otherwise recorded, never compared.
 A NULL metric is EXCLUDED rather than compared (R35a). With `tool_call_validity` null —
 the common case on supplied JSONL, because no tool schemas are presented at generation time
 — the default mechanical gate reduces to the perplexity comparison alone. R35 states that
@@ -30,7 +32,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from armada_forge import db
-from armada_forge.eval import JUDGE, judge as judge_mode, mechanical, tool_calls
+from armada_forge.eval import JUDGE, fact_change, judge as judge_mode, mechanical, tool_calls
 from armada_forge.eval.scoring import InProcessScorer, Scorer
 from armada_forge.registry import export
 from armada_forge.registry.models import ShortlistEntry, TrainingEntry
@@ -50,7 +52,12 @@ class GateResult:
     baseline_scores: dict[str, Any] | None = None
 
 
-def compare(candidate: dict[str, Any], baseline: dict[str, Any]) -> tuple[bool, list[str]]:
+def compare(
+    candidate: dict[str, Any],
+    baseline: dict[str, Any],
+    *,
+    fact_change_blocks: bool = False,
+) -> tuple[bool, list[str]]:
     """R35/R35a — every SCORED metric must be at least as good. Returns (passed, notes).
 
     FAILS CLOSED WHEN NOTHING WAS COMPARABLE. A gate that compared zero metrics has not
@@ -58,12 +65,14 @@ def compare(candidate: dict[str, Any], baseline: dict[str, Any]) -> tuple[bool, 
     empty comparison would make the gate decorative, which is the failure this repo has
     now produced five times in other forms.
     """
-    checks = (
+    checks = [
         # (metric, lower_is_better)
         ("tool_call_validity", False),
         ("held_out_perplexity", True),
         ("task_success_rate", False),
-    )
+    ]
+    if fact_change_blocks:
+        checks.extend((metric, False) for metric in fact_change.METRICS)
 
     notes: list[str] = []
     compared = 0
@@ -118,6 +127,9 @@ class Gate:
     ) -> None:
         self.mode = mode
         self.eval_config = eval_fraction_config
+        fact_settings = eval_fraction_config.get("fact_change") or {}
+        self.fact_pairs = int(fact_settings.get("pairs", 0))
+        self.fact_change_blocks = bool(fact_settings.get("blocks_promotion", False))
         self.training_entries = training_entries
         self.binding_entries = binding_entries
         self.teacher_client = teacher_client
@@ -191,6 +203,11 @@ class Gate:
                 outcome = self._judge(adapter_id, samples, candidate, baseline)
             else:
                 outcome = self._mechanical(samples, candidate, baseline)
+            if self.fact_pairs:
+                # Local and free in both modes: it needs no teacher and no `armada-models`.
+                pairs = fact_change.build_pairs(self.fact_pairs)
+                outcome[0].update(fact_change.score(candidate, pairs))
+                outcome[1].update(fact_change.score(baseline, pairs))
         except TeacherUnreachable as exc:
             # Edge 19 — JUDGE MODE ONLY. Left at pending_eval with the error recorded on the
             # evaluations row, never rejected.
@@ -211,7 +228,9 @@ class Gate:
             baseline.close()
 
         candidate_scores, baseline_scores, judge_errors = outcome
-        passed, notes = compare(candidate_scores, baseline_scores)
+        passed, notes = compare(
+            candidate_scores, baseline_scores, fact_change_blocks=self.fact_change_blocks
+        )
 
         self._record_evaluation(
             adapter_id,
