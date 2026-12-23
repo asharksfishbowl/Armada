@@ -112,7 +112,7 @@ class ModelServerClient:
         self.base_url = base_url.rstrip("/")
 
     def list_served(self) -> set[str] | None:
-        """Serving refs the model server currently has, or None if unreachable.
+        """Model names the server currently has, or None if unreachable.
 
         None is deliberately distinct from an empty set: "cannot ask" must not be read as
         "has nothing", or R4h would demote every binding whenever the server restarts.
@@ -127,7 +127,17 @@ class ModelServerClient:
         except Exception:  # noqa: BLE001 - unreachable for any reason is still unreachable
             return None
 
-        return {model.get("name", "") for model in payload.get("models", [])}
+        # Ollama lists a copied name as `tag:latest`. The daemon addresses the tag
+        # without that suffix, and Ollama accepts either form, so both are reported.
+        names: set[str] = set()
+        for model in payload.get("models", []):
+            name = model.get("name", "")
+            if not name:
+                continue
+            names.add(name)
+            if name.endswith(":latest"):
+                names.add(name[: -len(":latest")])
+        return names
 
     def pull(self, serving_ref: str, on_progress) -> None:
         """Transfer weights. Streams progress lines so the caller can report them."""
@@ -148,6 +158,57 @@ class ModelServerClient:
                     on_progress(json.loads(line))
                 except json.JSONDecodeError:
                     continue
+
+    def register_base(self, tag: str, serving_ref: str, context_window: int) -> None:
+        """Make a pulled base model addressable under its binding tag.
+
+        The daemon sends the binding tag, not `serving_ref`. A pull alone leaves the
+        weights under the Ollama library name, and a chat request for the binding tag
+        returns "model not found". `num_ctx` is the binding's context window: without it
+        Ollama loads its own default, which is far smaller than the window the daemon
+        budgets against.
+        """
+        import json
+        import urllib.request
+
+        request = urllib.request.Request(
+            f"{self.base_url}/api/create",
+            data=json.dumps({
+                "model": tag,
+                "from": serving_ref,
+                "parameters": {"num_ctx": context_window},
+                "stream": False,
+            }).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(request, timeout=600) as response:
+            payload = json.loads(response.read() or b"{}")
+        if payload.get("status") not in (None, "success"):
+            raise RuntimeError(f"registering `{tag}` from `{serving_ref}` returned {payload}")
+
+
+def register_present_bases(
+    entries: list[models.ShortlistEntry],
+    client: ModelServerClient,
+) -> None:
+    """Give every already-pulled base model its binding tag.
+
+    Called at startup. A missing library tag is left alone: registering it would mean
+    pulling weights, and startup transfers none (R4c). A registration failure is printed
+    and skipped so one bad model does not keep forge from starting.
+    """
+    served = client.list_served()
+    if served is None:
+        return
+
+    for entry in entries:
+        if entry.serving_ref not in served:
+            continue
+        tag = models.base_tag(entry.id)
+        try:
+            client.register_base(tag, entry.serving_ref, entry.context_window)
+        except Exception as exc:  # noqa: BLE001 - startup continues; reconcile records absence
+            print(f"armada-forge: could not register `{tag}` from `{entry.serving_ref}`: {exc}")
 
 
 def _emit(message: dict[str, Any]) -> None:
@@ -184,6 +245,9 @@ def _run_materialization(tag: str, entry: models.ShortlistEntry) -> None:
             })
 
         _client.pull(entry.serving_ref, on_progress)
+        # R4e — the pull stores the library tag. The daemon addresses the binding tag,
+        # so the binding is not servable until that name exists.
+        _client.register_base(tag, entry.serving_ref, entry.context_window)
 
     except Exception as exc:  # noqa: BLE001 - any transfer failure is a failed materialization
         base_bindings.mark_materialized(tag, False, error=f"{type(exc).__name__}: {exc}")
@@ -193,10 +257,11 @@ def _run_materialization(tag: str, entry: models.ShortlistEntry) -> None:
         })
         return
 
-    # Confirm the server actually has it rather than trusting the transfer returned. This
-    # is the same distrust R4h encodes, applied at the moment the claim is first made.
+    # Confirm the server actually has the binding tag rather than trusting the transfer
+    # returned. This is the same distrust R4h encodes, applied at the moment the claim
+    # is first made. The library tag alone is not enough: the daemon never sends it.
     served = _client.list_served()
-    present = served is not None and entry.serving_ref in served
+    present = served is not None and tag in served
     base_bindings.mark_materialized(
         tag, present, None if present else "transfer completed but the model server does not report the model"
     )

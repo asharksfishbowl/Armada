@@ -158,7 +158,13 @@ class TeacherClient:
         )
 
         body = json.dumps({
-            "model": self.settings.model,
+            # A local teacher names a base-models id. armada-models serves that model
+            # under the base binding tag, not under the id.
+            "model": (
+                f"armada/{self.settings.model}-base"
+                if self.settings.provider == "local"
+                else self.settings.model
+            ),
             "messages": messages,
             "temperature": temperature,
         }).encode()

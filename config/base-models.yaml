@@ -82,12 +82,15 @@ models:
   - id: qwen3-4b-instruct
     hf_id: Qwen/Qwen3-4B-Instruct-2507
     backend: ollama
-    serving_ref: qwen3:4b
+    # `qwen3:4b` is the Thinking build. This entry's hf_id is the Instruct build.
+    serving_ref: qwen3:4b-instruct
     context_window: 32768
     chat_template: qwen3
     tool_format: hermes
     quantization: Q4_K_M
-    min_ram_gb: 6
+    # A 32k context loaded at about 8 GB. 6 GB was enough only while Ollama used its
+    # own smaller default window.
+    min_ram_gb: 10
     min_disk_gb: 5
     trainable: true
     lora_target_modules:

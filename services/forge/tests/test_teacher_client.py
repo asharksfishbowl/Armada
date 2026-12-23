@@ -141,9 +141,11 @@ def test_a_local_teacher_does_not_demand_a_credential(
     import urllib.request
 
     reached: list[str] = []
+    bodies: list[bytes] = []
 
     def unreachable(request: Any, timeout: Any = None) -> Any:
         reached.append(request.full_url)
+        bodies.append(request.data)
         raise urllib.error.URLError("no route in a unit test")
 
     monkeypatch.setattr(urllib.request, "urlopen", unreachable)
@@ -154,4 +156,5 @@ def test_a_local_teacher_does_not_demand_a_credential(
         TeacherClient(settings).complete([{"role": "user", "content": "hi"}])
 
     assert reached == ["http://armada-models:11434/v1/chat/completions"]
+    assert b"armada/qwen3-4b-instruct-base" in bodies[0]
     assert not isinstance(caught.value, TeacherCredentialMissing)

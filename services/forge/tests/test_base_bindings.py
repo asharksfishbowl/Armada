@@ -173,7 +173,7 @@ def test_baked_model_is_corrected_up_on_first_boot(registry) -> None:
     db, entries = registry
     base_bindings.register_base_bindings(entries)
 
-    result = base_bindings.reconcile_materialization({"qwen3:0.6b"})
+    result = base_bindings.reconcile_materialization({SMOKE})
 
     assert result["corrected_up"] == [SMOKE]
     assert db.rows[SMOKE]["materialized"] is True
@@ -189,7 +189,7 @@ def test_stale_materialized_true_is_corrected_down(registry) -> None:
     """
     db, entries = registry
     base_bindings.register_base_bindings(entries)
-    base_bindings.reconcile_materialization({"qwen3:0.6b"})
+    base_bindings.reconcile_materialization({SMOKE})
     assert db.rows[SMOKE]["materialized"] is True
 
     # The weights vanish behind forge's back.
@@ -208,7 +208,7 @@ def test_an_unreachable_model_server_corrects_nothing(registry) -> None:
     """
     db, entries = registry
     base_bindings.register_base_bindings(entries)
-    base_bindings.reconcile_materialization({"qwen3:0.6b"})
+    base_bindings.reconcile_materialization({SMOKE})
 
     result = base_bindings.reconcile_materialization(None)
 
@@ -223,8 +223,20 @@ def test_registration_does_not_clobber_materialization_state(registry) -> None:
     """
     db, entries = registry
     base_bindings.register_base_bindings(entries)
-    base_bindings.reconcile_materialization({"qwen3:0.6b"})
+    base_bindings.reconcile_materialization({SMOKE})
 
     base_bindings.register_base_bindings(entries)
 
     assert db.rows[SMOKE]["materialized"] is True
+
+
+def test_the_library_tag_alone_does_not_materialize_the_binding(registry) -> None:
+    """The daemon sends the binding tag. Weights stored only under the Ollama library
+    name cannot answer that request, so the binding stays unmaterialized."""
+    db, entries = registry
+    base_bindings.register_base_bindings(entries)
+
+    result = base_bindings.reconcile_materialization({"qwen3:0.6b"})
+
+    assert result["corrected_up"] == []
+    assert db.rows[SMOKE]["materialized"] is False

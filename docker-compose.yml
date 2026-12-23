@@ -102,7 +102,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: ${ARMADA_MODELS_MEMORY:-8g}
+          memory: ${ARMADA_MODELS_MEMORY:-12g}
     healthcheck:
       test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
       interval: 10s

@@ -13,8 +13,9 @@ missing features. Do not expose it to an untrusted network.
   [Adding a GPU](#adding-a-gpu). The forge image installs the CPU build of torch
   (`torch==2.5.1+cpu`) and pins `accelerate==1.15.0`, which keeps that CPU build in place.
 - **~20 GB free disk.** Roughly 10 GB of that is the base-model pull described below.
-- **8 GB RAM minimum**, 16 GB comfortable. The largest shipped shortlist entries declare
-  `min_ram_gb: 6`.
+- **8 GB RAM** is enough for the smoke model. The shipped 4B Instruct agents declare
+  `min_ram_gb: 10`, because that model loaded at about 8 GB with its 32,768-token window.
+  16 GB is comfortable.
 
 No accounts. No API keys. No credentials of any kind.
 
@@ -59,7 +60,7 @@ bytes**. You choose what to pull, when.
 |---|---|
 | `qwen3:0.6b` | ~0.5 GB |
 | `qwen3:1.7b` | ~1.4 GB |
-| `qwen3:4b` | ~2.6 GB |
+| `qwen3:4b-instruct` | ~2.5 GB |
 | `llama3.2:3b` | ~2.0 GB |
 | `gemma3:4b` | ~3.3 GB |
 | **All five** | **~9–10 GB** |
@@ -69,6 +70,14 @@ extend that file, this table no longer describes your installation.
 
 `qwen3:0.6b` is the one to start with: it is the smoke-test model, the smallest download,
 and the only model a CPU-only host will train.
+
+Materializing a binding pulls that `serving_ref` and then registers it with Ollama under
+the binding tag, `armada/{id}-base`, which is the name a Run sends. The registration also
+sets the context window from `config/base-models.yaml`. Restart forge after upgrading: at
+startup it registers that binding tag for every model already pulled, and transfers no new
+weights. An install that already pulled `qwen3:4b` still needs to materialize
+`armada/qwen3-4b-instruct-base` again, which downloads `qwen3:4b-instruct`. The older tag
+is the Thinking build, and this entry is the Instruct build.
 
 To watch a pull:
 

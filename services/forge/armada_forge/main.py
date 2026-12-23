@@ -108,6 +108,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     model_client = materialize.ModelServerClient(MODELS_URL)
     materialize.configure(asyncio.get_running_loop(), entries, model_client)
 
+    # The smoke model is baked under its library tag, and an older install may already
+    # have pulled one. Neither name is the binding tag the daemon sends. Registering
+    # that tag copies weights already on the server and transfers no new bytes (R4c).
+    materialize.register_present_bases(entries, model_client)
+
     # R4h/R4g — correct materialization state against what armada-models ACTUALLY has.
     # An unreachable server corrects nothing: "cannot ask" is not evidence that weights
     # are gone, and demoting everything on a transient blip would strand the platform.

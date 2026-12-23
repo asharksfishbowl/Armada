@@ -114,8 +114,9 @@ def mark_materialized(tag: str, present: bool, error: str | None = None) -> None
 def reconcile_materialization(served_refs: set[str] | None) -> dict[str, Any]:
     """R4h + R4g — correct materialization state against what the model server actually has.
 
-    `served_refs` is the set of serving_refs armada-models reports. None means the server
-    could not be reached, in which case NOTHING is corrected: an unreachable model server
+    `served_refs` is the set of model names armada-models reports, including binding tags.
+    None means the server could not be reached, in which case NOTHING is corrected: an
+    unreachable model server
     is not evidence that weights are gone, and demoting every binding on a transient blip
     would make the platform unusable until the next restart.
     """
@@ -137,11 +138,12 @@ def reconcile_materialization(served_refs: set[str] | None) -> dict[str, Any]:
         tag = row["tag"]
         # A base binding's serving_ref comes from the shortlist, which the caller resolves;
         # `_serving_ref_for` is injected so this function stays testable without config.
-        serving_ref = _SERVING_REFS.get(row["base_model_id"])
-        if serving_ref is None:
+        if row["base_model_id"] not in _SERVING_REFS:
             continue
 
-        present = serving_ref in served_refs
+        # The daemon addresses the binding tag. The library tag from the pull is not
+        # that name, so its presence alone does not make the binding servable.
+        present = tag in served_refs
 
         if row["materialized"] and not present:
             # R4h — the stale-true case. This is what stops P7's pre-flight from admitting

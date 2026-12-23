@@ -43,7 +43,7 @@ The distinction exists so a first `docker compose up` transfers **zero model byt
 
 4d. `model_bindings` carries `materialized` (bool) and `materialization_status` (one of `absent`, `pending`, `materializing`, `present`, `failed`). Both are returned by `GET /models/bindings` (Requirement 32), so no consumer has to guess whether a Run against a binding will start immediately or block behind a download.
 
-4e. `POST /models/bindings/{tag}/materialize` transfers the weights for a registered binding and registers it with `armada-models`. It is owned by `armada-forge` — cross-service boundary 2 gives the forge responsibility for registering ModelBindings with the model server, so materialization belongs there too. The call returns before the transfer completes and reports progress on the forge progress channel with `job_kind: materialization`.
+4e. `POST /models/bindings/{tag}/materialize` transfers the weights for a registered binding and registers it with `armada-models` under the binding tag, with `num_ctx` set to that entry's `context_window`. Pulling the `serving_ref` alone is not enough: the daemon addresses the binding tag. It is owned by `armada-forge` — cross-service boundary 2 gives the forge responsibility for registering ModelBindings with the model server, so materialization belongs there too. The call returns before the transfer completes and reports progress on the forge progress channel with `job_kind: materialization`.
 
 4f. Materialization is **refused** when host available memory is below the entry's `min_ram_gb`, or host free disk is below its `min_disk_gb`. The refusal names **both** the required and the observed value for whichever limit was hit. `min_ram_gb` is load-bearing here rather than decorative.
 

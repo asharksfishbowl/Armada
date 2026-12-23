@@ -78,7 +78,7 @@ Both models ran as 4-bit files on the same 4-core CPU, in Krafton's build of lla
 
 These are small samples. The dialogue row is our reading of one or two replies per line, not a score. Raon's 8-bit file also got 20 of 20 on the berth-length questions, and made the same kind of dialogue mistakes.
 
-The harbor comparison used Qwen3-4B-Instruct-2507, the model named by `hf_id` in `config/base-models.yaml`. That entry's `serving_ref` is `qwen3:4b`, which is the Thinking build, not the Instruct build. The later harbor prompt check used the Instruct model in Ollama.
+The harbor comparison used Qwen3-4B-Instruct-2507, the model named by `hf_id` in `config/base-models.yaml`. That entry is served as `qwen3:4b-instruct`.
 
 ### Why Qwen3-4B stays
 

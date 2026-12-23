@@ -14,9 +14,9 @@
 # The other four register unmaterialized and are pulled on demand.
 #
 # KEEP THIS IN SYNC WITH config/base-models.yaml: the tag below must equal the
-# `serving_ref` of the entry carrying `smoke_test: true`. Forge reconciles at startup
-# (R4h), so a mismatch surfaces as that binding reporting materialized:false rather than as
-# silent breakage — but it would still mean a fresh install has nothing servable.
+# `serving_ref` of the entry carrying `smoke_test: true`. Forge registers that pull under
+# the binding tag `armada/{id}-base` at startup, which is the name a Run sends, and then
+# reconciles (R4h). A mismatch still surfaces as materialized:false.
 
 FROM ollama/ollama:latest
 
